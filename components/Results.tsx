@@ -1,6 +1,7 @@
 "use client";
 
 import type { RoomSnapshot } from "@/lib/server/repo";
+import { AdSlot } from "./AdSlot";
 import { PlayerSymbol } from "./PlayerSymbol";
 
 interface ResultsProps {
@@ -49,6 +50,12 @@ export function Results({ room, onLeave }: ResultsProps) {
       >
         Leave Room
       </button>
+
+      <AdSlot
+        slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_LOBBY}
+        format="horizontal"
+        className="mt-5 w-full"
+      />
     </section>
   );
 }

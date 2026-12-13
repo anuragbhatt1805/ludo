@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { AdSlot } from "@/components/AdSlot";
 import { HomeFlow } from "@/components/HomeFlow";
 
 export default function HomePage() {
@@ -8,6 +10,22 @@ export default function HomePage() {
         Private rooms for 2 to 8 players on a custom 4 to 8 house board.
       </p>
       <HomeFlow />
+
+      <AdSlot
+        slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME}
+        format="horizontal"
+        className="mt-6 w-full max-w-md"
+      />
+
+      <footer className="mt-8 flex items-center gap-4 text-xs text-white/60">
+        <Link href="/how-to-play" className="underline-offset-4 hover:text-white hover:underline">
+          How to Play
+        </Link>
+        <span aria-hidden="true">·</span>
+        <Link href="/privacy" className="underline-offset-4 hover:text-white hover:underline">
+          Privacy Policy
+        </Link>
+      </footer>
     </main>
   );
 }

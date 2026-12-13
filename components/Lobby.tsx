@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { COLOUR_META, PLAYER_COLOURS, type PlayerColour } from "@/lib/game/constants";
 import type { RoomSnapshot } from "@/lib/server/repo";
+import { AdSlot } from "./AdSlot";
 import { PlayerSymbol } from "./PlayerSymbol";
 
 interface LobbyProps {
@@ -206,6 +207,12 @@ export function Lobby({
           )}
         </div>
       </section>
+
+      <AdSlot
+        slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_LOBBY}
+        format="horizontal"
+        className="w-full"
+      />
     </div>
   );
 }

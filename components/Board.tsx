@@ -21,6 +21,7 @@ import {
 } from "@/lib/game/svg-board";
 import type { GameEvent, GameState, Move, TokenTuple } from "@/lib/game/types";
 import type { LobbyPlayerView, RoomSnapshot } from "@/lib/server/repo";
+import { AdSlot } from "./AdSlot";
 import { Die } from "./Die";
 import { HelpGuideDrawer } from "./HelpGuideDrawer";
 import { PlayerSymbol } from "./PlayerSymbol";
@@ -1245,6 +1246,13 @@ export function Board({
             })}
           </ul>
         </div>
+
+        <AdSlot
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_BOARD}
+          format="rectangle"
+          desktopOnly
+          className="w-full"
+        />
       </aside>
 
       {confirmLeaveOpen && (
