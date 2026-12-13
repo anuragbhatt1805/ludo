@@ -106,13 +106,14 @@ export function Die({
         {!shownValue && (
           <text
             x="50"
-            y="58"
+            y="57"
             textAnchor="middle"
-            fill="#0f172a"
-            fontSize="26"
-            fontWeight="bold"
+            fill={canRoll ? "#4f46e5" : "#64748b"}
+            fontSize={canRoll ? "22" : "24"}
+            fontWeight="800"
+            letterSpacing="0.5"
           >
-            ?
+            {canRoll ? "ROLL" : "—"}
           </text>
         )}
       </svg>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isValidAdSenseClient } from "@/lib/ads";
 
 declare global {
@@ -26,36 +26,49 @@ export function AdSlot({
 }: AdSlotProps) {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
+  const [unfilled, setUnfilled] = useState(false);
   const cleanSlot = slot?.trim() ?? "";
   const enabled = isValidAdSenseClient(ADSENSE_CLIENT) && cleanSlot.length > 0;
 
   useEffect(() => {
-    if (!enabled || pushedRef.current) return;
+    if (!enabled) return;
     const el = insRef.current;
-    if (!el || el.getAttribute("data-adsbygoogle-status")) {
-      return;
+    if (!el) return;
+
+    const observer = new MutationObserver(() => {
+      if (el.getAttribute("data-ad-status") === "unfilled") {
+        setUnfilled(true);
+      }
+    });
+    observer.observe(el, {
+      attributes: true,
+      attributeFilter: ["data-ad-status"],
+    });
+
+    if (!pushedRef.current && !el.getAttribute("data-adsbygoogle-status")) {
+      try {
+        pushedRef.current = true;
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch {
+        // Ignore ad-blocker or transient script load errors
+      }
     }
 
-    try {
-      pushedRef.current = true;
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      // Ignore ad-blocker or transient script load errors
-    }
+    return () => observer.disconnect();
   }, [enabled, cleanSlot]);
 
-  if (!enabled) {
+  if (!enabled || unfilled) {
     return null;
   }
 
   const minHeightClass =
-    format === "rectangle" ? "min-h-[250px]" : "min-h-[90px]";
+    format === "rectangle" ? "min-h-[120px]" : "min-h-[90px]";
   const visibilityClass = desktopOnly ? "hidden lg:block" : "";
 
   return (
     <aside
       aria-label="Advertisement"
-      className={`rounded-2xl border border-white/10 bg-black/20 p-2.5 text-center ${visibilityClass} ${className}`.trim()}
+      className={`rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-center ${visibilityClass} ${className}`.trim()}
     >
       <p className="mb-1.5 text-[10px] font-medium uppercase tracking-widest text-white/40">
         Advertisement

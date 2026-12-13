@@ -99,13 +99,13 @@ function getBoardScaleSpec(houseCount: number): BoardScaleSpec {
     case 4:
       return { colWIn: 59, colWOut: 59, rOut: 442.5, tokenCellSize: 59 };
     case 5:
-      return { colWIn: 36, colWOut: 54, rOut: 458, tokenCellSize: 47 };
+      return { colWIn: 48, colWOut: 54, rOut: 456, tokenCellSize: 50 };
     case 6:
-      return { colWIn: 32, colWOut: 50, rOut: 458, tokenCellSize: 42 };
+      return { colWIn: 42, colWOut: 48, rOut: 456, tokenCellSize: 45 };
     case 7:
-      return { colWIn: 28, colWOut: 46, rOut: 458, tokenCellSize: 38 };
+      return { colWIn: 38, colWOut: 44, rOut: 456, tokenCellSize: 41 };
     default:
-      return { colWIn: 26, colWOut: 44, rOut: 458, tokenCellSize: 35 };
+      return { colWIn: 35, colWOut: 41, rOut: 456, tokenCellSize: 38 };
   }
 }
 
