@@ -20,6 +20,7 @@ import {
 import type { GameEvent, GameState, Move, TokenTuple } from "@/lib/game/types";
 import type { LobbyPlayerView, RoomSnapshot } from "@/lib/server/repo";
 import { Die } from "./Die";
+import { HelpGuideDrawer } from "./HelpGuideDrawer";
 import { PlayerSymbol } from "./PlayerSymbol";
 import { Timer } from "./Timer";
 import { Token } from "./Token";
@@ -65,6 +66,7 @@ export function Board({
   onLeave,
 }: BoardProps) {
   const [zoom, setZoom] = useState<1 | 1.5 | 2>(1);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [animOverrides, setAnimOverrides] = useState<
     Record<string, AnimOverride>
   >({});
@@ -524,24 +526,34 @@ export function Board({
     <div className="mx-auto flex w-full flex-col gap-4 lg:flex-row lg:items-center">
       {/* SVG Board with zoom & centered pan support */}
       <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-3 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between text-xs text-white/75">
+        <div className="mb-2 flex items-center justify-between gap-2 text-xs text-white/75">
           <span>{state.houseCount}-House Board</span>
-          <div className="flex items-center gap-1" role="group" aria-label="Board zoom">
-            {([1, 1.5, 2] as const).map((z) => (
-              <button
-                key={z}
-                type="button"
-                onClick={() => setZoom(z)}
-                aria-pressed={zoom === z}
-                className={`rounded px-2 py-0.5 font-semibold ${
-                  zoom === z
-                    ? "bg-white text-[#5a0f1b]"
-                    : "bg-white/10 text-white hover:bg-white/20"
-                }`}
-              >
-                {z}x
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="flex items-center gap-1 rounded border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-100 transition hover:bg-amber-500/25"
+            >
+              <span aria-hidden="true">?</span>
+              <span>Rules &amp; Guide</span>
+            </button>
+            <div className="flex items-center gap-1" role="group" aria-label="Board zoom">
+              {([1, 1.5, 2] as const).map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  onClick={() => setZoom(z)}
+                  aria-pressed={zoom === z}
+                  className={`rounded px-2 py-0.5 font-semibold ${
+                    zoom === z
+                      ? "bg-white text-[#5a0f1b]"
+                      : "bg-white/10 text-white hover:bg-white/20"
+                  }`}
+                >
+                  {z}x
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div
@@ -1003,6 +1015,8 @@ export function Board({
           </ul>
         </div>
       </aside>
+
+      <HelpGuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }
