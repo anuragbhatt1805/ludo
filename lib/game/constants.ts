@@ -3,8 +3,8 @@ export const PLAYER_COLOURS = [
   "green",
   "yellow",
   "blue",
-  "purple",
   "orange",
+  "purple",
   "pink",
   "teal",
 ] as const;
@@ -25,16 +25,65 @@ export interface ColourMeta {
   colour: PlayerColour;
   label: string;
   hex: string;
+  contrastHex: string;
   symbol: PlayerSymbol;
 }
 
 export const COLOUR_META: Record<PlayerColour, ColourMeta> = {
-  red: { colour: "red", label: "Red", hex: "#e5383b", symbol: "circle" },
-  green: { colour: "green", label: "Green", hex: "#2dc653", symbol: "square" },
-  yellow: { colour: "yellow", label: "Yellow", hex: "#f4c430", symbol: "triangle" },
-  blue: { colour: "blue", label: "Blue", hex: "#2563eb", symbol: "diamond" },
-  purple: { colour: "purple", label: "Purple", hex: "#9333ea", symbol: "star" },
-  orange: { colour: "orange", label: "Orange", hex: "#f97316", symbol: "hexagon" },
-  pink: { colour: "pink", label: "Pink", hex: "#ec4899", symbol: "heart" },
-  teal: { colour: "teal", label: "Teal", hex: "#14b8a6", symbol: "cross" },
+  red: {
+    colour: "red",
+    label: "Red",
+    hex: "#ef233c",
+    contrastHex: "#ffffff",
+    symbol: "circle",
+  },
+  green: {
+    colour: "green",
+    label: "Green",
+    hex: "#16a34a",
+    contrastHex: "#ffffff",
+    symbol: "square",
+  },
+  yellow: {
+    colour: "yellow",
+    label: "Yellow",
+    hex: "#facc15",
+    contrastHex: "#1e293b",
+    symbol: "triangle",
+  },
+  blue: {
+    colour: "blue",
+    label: "Blue",
+    hex: "#0ea5e9",
+    contrastHex: "#ffffff",
+    symbol: "diamond",
+  },
+  orange: {
+    colour: "orange",
+    label: "Orange",
+    hex: "#f97316",
+    contrastHex: "#ffffff",
+    symbol: "hexagon",
+  },
+  purple: {
+    colour: "purple",
+    label: "Purple",
+    hex: "#a855f7",
+    contrastHex: "#ffffff",
+    symbol: "star",
+  },
+  pink: {
+    colour: "pink",
+    label: "Pink",
+    hex: "#ec4899",
+    contrastHex: "#ffffff",
+    symbol: "heart",
+  },
+  teal: {
+    colour: "teal",
+    label: "Cyan",
+    hex: "#06b6d4",
+    contrastHex: "#ffffff",
+    symbol: "cross",
+  },
 };

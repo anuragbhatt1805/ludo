@@ -493,7 +493,8 @@ export function Board({
             {/* Ghar corner/wedge bases */}
             {geom.ghars.map((ghar) => {
               const info = houseDetails.get(ghar.houseIndex);
-              const hex = info ? COLOUR_META[info.colour].hex : "#475569";
+              const meta = info ? COLOUR_META[info.colour] : COLOUR_META.red;
+              const hex = meta.hex;
               const occupied = Boolean(info?.player);
               const isActiveTurn =
                 occupied &&
@@ -511,15 +512,13 @@ export function Board({
                   <polygon
                     points={outerPts}
                     fill={hex}
-                    fillOpacity={occupied ? 0.96 : 0.42}
                     stroke="#1e293b"
                     strokeWidth={2}
                     strokeLinejoin="round"
                   />
                   <polygon
                     points={innerPts}
-                    fill="#faf8f5"
-                    fillOpacity={occupied ? 0.98 : 0.72}
+                    fill="#ffffff"
                     stroke="#1e293b"
                     strokeWidth={1.6}
                     strokeLinejoin="round"
@@ -531,7 +530,7 @@ export function Board({
                       cy={slot.y}
                       r={tokenRadius + 3}
                       fill={hex}
-                      fillOpacity={occupied ? 0.25 : 0.15}
+                      fillOpacity={0.28}
                       stroke={hex}
                       strokeWidth={2}
                     />
@@ -556,7 +555,7 @@ export function Board({
                         x={0}
                         y={5}
                         textAnchor="middle"
-                        fill="#ffffff"
+                        fill={meta.contrastHex}
                         fontSize="13"
                         fontWeight="700"
                       >
@@ -572,13 +571,11 @@ export function Board({
             {geom.goalWedges.map((wedge) => {
               const info = houseDetails.get(wedge.houseIndex);
               const hex = info ? COLOUR_META[info.colour].hex : "#475569";
-              const occupied = Boolean(info?.player);
               return (
                 <polygon
                   key={`goal-${wedge.houseIndex}`}
                   points={wedge.polygon.map((p) => `${p.x},${p.y}`).join(" ")}
                   fill={hex}
-                  fillOpacity={occupied ? 0.95 : 0.45}
                   stroke="#1e293b"
                   strokeWidth={1.8}
                   strokeLinejoin="round"
@@ -613,14 +610,14 @@ export function Board({
                 cell.startHouse !== null
                   ? houseDetails.get(cell.startHouse)
                   : undefined;
+              const startMeta = startInfo
+                ? COLOUR_META[startInfo.colour]
+                : undefined;
               const arrowInfo =
                 cell.arrowHouse !== null
                   ? houseDetails.get(cell.arrowHouse)
                   : undefined;
-              const fillHex = startInfo
-                ? COLOUR_META[startInfo.colour].hex
-                : "#faf8f5";
-              const startOccupied = Boolean(startInfo?.player);
+              const fillHex = startMeta ? startMeta.hex : "#faf8f5";
 
               return (
                 <g
@@ -633,16 +630,15 @@ export function Board({
                     width={cell.size}
                     height={cell.size}
                     fill={fillHex}
-                    fillOpacity={startInfo && !startOccupied ? 0.5 : 1}
                     stroke="#334155"
                     strokeWidth={1.3}
                   />
-                  {cell.startHouse !== null && (
+                  {cell.startHouse !== null && startMeta && (
                     <text
                       x="0"
                       y={cell.size * 0.16}
                       textAnchor="middle"
-                      fill="#ffffff"
+                      fill={startMeta.contrastHex}
                       fontSize={cell.size * 0.48}
                       fontWeight="bold"
                     >
@@ -680,7 +676,6 @@ export function Board({
             {geom.columnCells.map((cell) => {
               const info = houseDetails.get(cell.houseIndex);
               const hex = info ? COLOUR_META[info.colour].hex : "#64748b";
-              const occupied = Boolean(info?.player);
               return (
                 <g
                   key={`col-${cell.houseIndex}-${cell.step}`}
@@ -692,7 +687,6 @@ export function Board({
                     width={cell.size}
                     height={cell.size}
                     fill={hex}
-                    fillOpacity={occupied ? 0.92 : 0.42}
                     stroke="#334155"
                     strokeWidth={1.3}
                   />
