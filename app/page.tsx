@@ -5,10 +5,40 @@ import { HomeFlow } from "@/components/HomeFlow";
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-2xl flex-col items-center justify-center px-3 py-5 sm:px-4 sm:py-8">
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Ludo</h1>
-      <p className="mb-6 mt-2 text-center text-sm text-white/80 sm:mb-8 sm:text-base">
-        Private rooms for 2 to 8 players on a custom 4 to 8 house board.
+      {/* Playful Ludo tabletop crest */}
+      <div className="mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-slate-900/80 px-3 py-1.5 shadow-lg">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#ef233c]" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#16a34a]" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#facc15]" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#0ea5e9]" aria-hidden="true" />
+        <span className="ml-1 text-[11px] font-semibold uppercase tracking-widest text-white/75">
+          Tabletop Arena
+        </span>
+      </div>
+
+      <h1 className="text-center text-4xl font-bold tracking-tight sm:text-5xl">
+        Ludo
+      </h1>
+      <p className="mt-2 max-w-md text-center text-sm text-white/80 sm:text-base">
+        Host private rooms for 2 to 8 players on custom 4 to 8 house boards with
+        pairs, safe stars, and live turns.
       </p>
+
+      <div className="mb-6 mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-white/75 sm:mb-7">
+        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+          2–8 Players
+        </span>
+        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
+          4–8 House Boards
+        </span>
+        <Link
+          href="/how-to-play"
+          className="rounded-full border border-amber-300/30 bg-amber-500/10 px-2.5 py-1 text-amber-200 transition hover:bg-amber-500/20"
+        >
+          ? Rules &amp; Guide
+        </Link>
+      </div>
+
       <HomeFlow />
 
       <AdSlot

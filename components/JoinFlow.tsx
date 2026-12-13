@@ -38,7 +38,10 @@ export function JoinFlow({ code, initialError = null }: JoinFlowProps) {
         </p>
       )}
       {joining && (
-        <p className="text-sm text-white/80">Joining room {code}…</p>
+        <div className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/35 bg-indigo-950/60 px-4 py-2.5 text-sm font-semibold text-indigo-100">
+          <span className="h-2.5 w-2.5 animate-ping rounded-full bg-indigo-400" aria-hidden="true" />
+          <span>Joining room {code}…</span>
+        </div>
       )}
       <AuthGate
         nextPath={`/join/${encodeURIComponent(code)}`}

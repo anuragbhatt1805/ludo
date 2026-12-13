@@ -65,7 +65,7 @@ export function MatchHistoryCard({ isAnonymous }: MatchHistoryCardProps) {
   }
 
   return (
-    <section className="w-full space-y-3 rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl sm:p-5">
+    <section className="w-full space-y-3 rounded-2xl border border-white/15 bg-slate-900/75 p-4 shadow-[0_20px_50px_rgba(2,6,23,0.65)] backdrop-blur-md sm:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-white">Your Match History</h2>
         {summary.bestRank !== null && (
