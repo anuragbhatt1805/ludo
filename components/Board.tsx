@@ -777,17 +777,14 @@ export function Board({
                   <polygon
                     points={outerPts}
                     fill={hex}
-                    fillOpacity={occupied ? 1 : 0.32}
                     stroke={isActiveTurn ? "#fbbf24" : "#1e293b"}
                     strokeWidth={isActiveTurn ? 3.5 : 2}
                     strokeLinejoin="round"
                   />
                   <polygon
                     points={innerPts}
-                    fill={occupied ? "#ffffff" : "#e2e8f0"}
-                    fillOpacity={occupied ? 1 : 0.72}
+                    fill="#ffffff"
                     stroke="#1e293b"
-                    strokeOpacity={occupied ? 1 : 0.5}
                     strokeWidth={1.6}
                     strokeLinejoin="round"
                   />
@@ -798,10 +795,8 @@ export function Board({
                       cy={slot.y}
                       r={tokenRadius + 3}
                       fill={hex}
-                      fillOpacity={occupied ? 0.28 : 0.12}
+                      fillOpacity={0.28}
                       stroke={hex}
-                      strokeOpacity={occupied ? 1 : 0.45}
-                      strokeDasharray={occupied ? undefined : "4 3"}
                       strokeWidth={2}
                     />
                   ))}
@@ -840,14 +835,12 @@ export function Board({
             {/* Center Goal wedges meeting at center */}
             {geom.goalWedges.map((wedge) => {
               const info = houseDetails.get(wedge.houseIndex);
-              const occupied = Boolean(info?.player);
               const hex = info ? COLOUR_META[info.colour].hex : "#475569";
               return (
                 <polygon
                   key={`goal-${wedge.houseIndex}`}
                   points={wedge.polygon.map((p) => `${p.x},${p.y}`).join(" ")}
                   fill={hex}
-                  fillOpacity={occupied ? 1 : 0.45}
                   stroke="#1e293b"
                   strokeWidth={1.8}
                   strokeLinejoin="round"
@@ -899,7 +892,6 @@ export function Board({
                   <polygon
                     points={cell.localPolygon.map((p) => `${p.x},${p.y}`).join(" ")}
                     fill={fillHex}
-                    fillOpacity={startInfo && !startInfo.player ? 0.52 : 1}
                     stroke="#334155"
                     strokeWidth={1.3}
                     strokeLinejoin="round"
@@ -910,7 +902,6 @@ export function Board({
                       y={cell.size * 0.18}
                       textAnchor="middle"
                       fill={startMeta.contrastHex}
-                      fillOpacity={startInfo?.player ? 1 : 0.75}
                       fontSize={cell.size * 0.48}
                       fontWeight="bold"
                     >
@@ -947,7 +938,6 @@ export function Board({
             {/* Goal / Safe Columns */}
             {geom.columnCells.map((cell) => {
               const info = houseDetails.get(cell.houseIndex);
-              const occupied = Boolean(info?.player);
               const hex = info ? COLOUR_META[info.colour].hex : "#64748b";
               return (
                 <g
@@ -957,7 +947,6 @@ export function Board({
                   <polygon
                     points={cell.localPolygon.map((p) => `${p.x},${p.y}`).join(" ")}
                     fill={hex}
-                    fillOpacity={occupied ? 1 : 0.45}
                     stroke="#334155"
                     strokeWidth={1.3}
                     strokeLinejoin="round"
