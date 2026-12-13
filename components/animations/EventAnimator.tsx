@@ -245,15 +245,15 @@ export function EventAnimator({ events, players }: EventAnimatorProps) {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-4 z-40 flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 top-2 z-40 flex flex-col items-center gap-1.5 px-3 sm:top-4 sm:gap-2 sm:px-4"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-lg ${TONE_CLASSES[t.tone]} ${t.styleClass}`}
+          className={`flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border px-3 py-1 text-center text-xs font-semibold shadow-lg sm:px-4 sm:py-1.5 sm:text-sm ${TONE_CLASSES[t.tone]} ${t.styleClass}`}
         >
           {t.colour && <PlayerSymbol colour={t.colour} size={16} />}
-          <span>{t.text}</span>
+          <span className="leading-snug">{t.text}</span>
         </div>
       ))}
     </div>

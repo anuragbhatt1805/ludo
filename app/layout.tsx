@@ -30,8 +30,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${fredoka.variable}`}>
-      <body className="antialiased">
-        <header className="mx-auto flex w-full max-w-[96vw] items-center justify-end px-4 pt-3 xl:max-w-[86vw]">
+      <body className="min-h-dvh antialiased">
+        <header className="mx-auto flex w-full max-w-[96vw] items-center justify-end px-3 pt-2.5 sm:px-4 sm:pt-3 xl:max-w-[86vw]">
           <BrandLogo />
         </header>
         {children}

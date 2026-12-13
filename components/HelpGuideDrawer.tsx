@@ -288,8 +288,8 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
       />
 
       {/* Right slider panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-white/20 bg-[#0f172a] text-white shadow-2xl">
-        <header className="flex items-center justify-between border-b border-white/15 px-5 py-4">
+      <aside className="relative z-10 flex h-full w-full max-w-[100vw] flex-col border-l border-white/20 bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl sm:max-w-md">
+        <header className="flex items-center justify-between border-b border-white/15 px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <svg viewBox="0 0 24 24" className="h-6 w-6 text-amber-300" aria-hidden="true">
               <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />

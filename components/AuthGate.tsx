@@ -227,7 +227,7 @@ export function AuthGate({
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-white/15 bg-black/25 p-6 shadow-xl">
+    <div className="w-full max-w-md rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl sm:p-6">
       <h2 className="text-xl font-semibold">Player Sign-In</h2>
       <p className="mt-1 text-sm text-white/75">
         {currentUser
@@ -252,7 +252,7 @@ export function AuthGate({
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Your name"
-            className="mt-1 w-full rounded-lg border border-white/25 bg-black/30 px-3 py-2 text-white placeholder:text-white/40 focus:border-white focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-white/25 bg-black/30 px-3 py-2.5 text-base text-white placeholder:text-white/40 focus:border-white focus:outline-none sm:py-2 sm:text-sm"
           />
         </div>
 

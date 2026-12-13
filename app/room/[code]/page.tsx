@@ -236,7 +236,7 @@ export default function RoomPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-2xl items-center justify-center px-4">
+      <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-2xl items-center justify-center px-4">
         <p className="text-white/80">Loading room {code}…</p>
       </main>
     );
@@ -244,7 +244,7 @@ export default function RoomPage() {
 
   if (!snapshot) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
+      <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
         <h1 className="text-2xl font-bold">Cannot Enter Room {code}</h1>
         <p className="rounded-lg bg-red-950/70 px-4 py-2 text-sm text-red-200">
           {error ?? "Room unavailable."}
@@ -261,13 +261,19 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-[96vw] flex-col justify-center px-3 py-3 xl:max-w-[86vw]">
+    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] w-full max-w-[98vw] flex-col justify-start px-2 py-2 sm:max-w-[96vw] sm:px-3 sm:py-3 lg:justify-center xl:max-w-[86vw]">
       <EventAnimator
         events={gamePayload?.events ?? []}
         players={snapshot.players}
       />
-      <div className="mb-2 flex justify-end text-xs text-white/60">
-        <span>{connected ? "Live connected" : "Reconnecting…"}</span>
+      <div className="mb-1.5 flex items-center justify-end text-[11px] text-white/60 sm:mb-2 sm:text-xs">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
+            aria-hidden="true"
+          />
+          {connected ? "Live connected" : "Reconnecting…"}
+        </span>
       </div>
 
       {snapshot.status === "lobby" ? (

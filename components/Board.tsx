@@ -627,16 +627,16 @@ export function Board({
   }
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-4 lg:flex-row lg:items-center">
+    <div className="mx-auto flex w-full flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center">
       {/* SVG Board with zoom & centered pan support */}
-      <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-3 shadow-2xl">
-        <div className="mb-2 flex items-center justify-between gap-2 text-xs text-white/75">
+      <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-2 shadow-2xl sm:p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
           <span>{state.houseCount}-House Board</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="flex items-center gap-1 rounded border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 font-semibold text-amber-100 transition hover:bg-amber-500/25"
+              className="flex touch-manipulation items-center gap-1 rounded border border-amber-300/40 bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-100 transition hover:bg-amber-500/25 sm:py-0.5"
             >
               <span aria-hidden="true">?</span>
               <span>Rules &amp; Guide</span>
@@ -648,7 +648,7 @@ export function Board({
                   type="button"
                   onClick={() => setZoom(z)}
                   aria-pressed={zoom === z}
-                  className={`rounded px-2 py-0.5 font-semibold ${
+                  className={`touch-manipulation rounded px-2 py-1 font-semibold sm:py-0.5 ${
                     zoom === z
                       ? "bg-white text-[#0f172a]"
                       : "bg-white/10 text-white hover:bg-white/20"
@@ -662,14 +662,14 @@ export function Board({
         </div>
         <div
           ref={boardScrollRef}
-          className="max-h-[82vh] w-full overflow-auto rounded-xl"
+          className="max-h-[65dvh] w-full overflow-auto rounded-xl sm:max-h-[76dvh] lg:max-h-[82dvh]"
         >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
             style={
               zoom === 1
                 ? {
-                    width: "min(100%, 78vh)",
+                    width: "min(100%, 72dvh)",
                     maxWidth: "860px",
                     aspectRatio: "1 / 1",
                   }
@@ -932,14 +932,14 @@ export function Board({
       </div>
 
       {/* Side HUD */}
-      <aside className="w-full space-y-4 lg:w-80">
-        <div className="rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-white/60">
+      <aside className="flex w-full flex-col gap-3 sm:gap-4 lg:w-80">
+        <div className="rounded-2xl border border-white/15 bg-black/25 p-3 shadow-xl sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-wider text-white/60 sm:text-xs">
                 Room {room.inviteCode}
               </p>
-              <p className="text-sm font-semibold">
+              <p className="truncate text-sm font-semibold">
                 {isViewer
                   ? "Viewer Mode"
                   : isMyTurn
@@ -951,13 +951,13 @@ export function Board({
               type="button"
               onClick={handleLeaveClick}
               disabled={leaving}
-              className="rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-900/70 disabled:opacity-50"
+              className="shrink-0 touch-manipulation rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-900/70 disabled:opacity-50"
             >
               Leave
             </button>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2.5 sm:mt-3">
             <Timer
               key={deadlineAt ?? "no-deadline"}
               deadlineAt={deadlineAt}
@@ -967,90 +967,97 @@ export function Board({
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl">
-          <Die
-            value={lastDie}
-            canRoll={isMyTurn && state.phase === "rolling"}
-            busy={busy}
-            rolling={isRolling}
-            onRoll={() => {
-              setPairChoice(null);
-              void onRoll();
-            }}
-          />
+        <div className="sticky bottom-2 z-30 flex flex-col gap-2.5 rounded-2xl border border-white/20 bg-[#0b1120]/95 p-3 shadow-xl backdrop-blur-md sm:p-4 lg:static lg:items-center lg:gap-3 lg:border-white/15 lg:bg-black/25 lg:backdrop-blur-none">
+          <div className="flex items-center gap-3 lg:flex-col">
+            <Die
+              value={lastDie}
+              canRoll={isMyTurn && state.phase === "rolling"}
+              busy={busy}
+              rolling={isRolling}
+              onRoll={() => {
+                setPairChoice(null);
+                void onRoll();
+              }}
+            />
 
-          <p className="text-center text-xs text-white/75">
-            {isRolling
-              ? "Rolling die…"
-              : state.phase === "rolling"
-                ? isMyTurn
-                  ? (
-                    <>
-                      Click the die or press{" "}
-                      <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                        Space
-                      </kbd>{" "}
-                      to roll.
-                    </>
-                  )
-                  : "Waiting for roll…"
-                : state.phase === "moving"
-                  ? isMyTurn
-                    ? "Select a number & highlighted token."
-                    : "Waiting for move…"
-                  : "Game finished."}
-          </p>
+            <div className="min-w-0 flex-1 space-y-1.5 lg:w-full lg:flex-none lg:text-center">
+              <p className="text-left text-xs text-white/80 lg:text-center">
+                {isRolling
+                  ? "Rolling die…"
+                  : state.phase === "rolling"
+                    ? isMyTurn
+                      ? (
+                        <>
+                          <span className="sm:hidden">Tap the die to roll.</span>
+                          <span className="hidden sm:inline">
+                            Click the die or press{" "}
+                            <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              Space
+                            </kbd>{" "}
+                            to roll.
+                          </span>
+                        </>
+                      )
+                      : "Waiting for roll…"
+                    : state.phase === "moving"
+                      ? isMyTurn
+                        ? "Select a number & highlighted token."
+                        : "Waiting for move…"
+                      : "Game finished."}
+              </p>
 
-          {(state.sequence.length > 0 || state.pending.length > 0) && (
-            <div className="w-full space-y-1.5 border-t border-white/10 pt-3">
-              {state.sequence.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-white/60">Rolled:</span>
-                  {state.sequence.map((n, i) => (
-                    <span
-                      key={i}
-                      className="rounded bg-white/15 px-2 py-0.5 font-bold"
-                    >
-                      {n}
-                    </span>
-                  ))}
-                </div>
-              )}
+              {(state.sequence.length > 0 || state.pending.length > 0) && (
+                <div className="w-full space-y-1.5 border-t border-white/10 pt-2 lg:pt-3">
+                  {state.sequence.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-white/60">Rolled:</span>
+                      {state.sequence.map((n, i) => (
+                        <span
+                          key={i}
+                          className="rounded bg-white/15 px-2 py-0.5 font-bold"
+                        >
+                          {n}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
-              {state.pending.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-white/60">Unused:</span>
-                  {state.pending.map((n, i) => {
-                    const usable = usableNumbers.includes(n);
-                    const active = n === selectedNumber;
-                    return (
-                      <button
-                        key={`${n}-${i}`}
-                        type="button"
-                        disabled={!usable}
-                        onClick={() => {
-                          setPreferredNumber(n);
-                          setPairChoice(null);
-                        }}
-                        className={`rounded px-2.5 py-1 font-bold transition ${
-                          !usable
-                            ? "cursor-not-allowed bg-white/5 text-white/35 line-through"
-                            : active
-                              ? "bg-white text-[#0f172a]"
-                              : "bg-white/15 text-white hover:bg-white/25"
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    );
-                  })}
+                  {state.pending.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-white/60">Unused:</span>
+                      {state.pending.map((n, i) => {
+                        const usable = usableNumbers.includes(n);
+                        const active = n === selectedNumber;
+                        return (
+                          <button
+                            key={`${n}-${i}`}
+                            type="button"
+                            disabled={!usable}
+                            onClick={() => {
+                              setPreferredNumber(n);
+                              setPairChoice(null);
+                            }}
+                            className={`touch-manipulation rounded px-2.5 py-1 font-bold transition ${
+                              !usable
+                                ? "cursor-not-allowed bg-white/5 text-white/35 line-through"
+                                : active
+                                  ? "bg-white text-[#0f172a]"
+                                  : "bg-white/15 text-white hover:bg-white/25"
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </div>
 
           {pairChoice && (
-            <div className="w-full space-y-2 rounded-xl border border-amber-300/40 bg-amber-950/40 p-3">
+            <div className="w-full space-y-2 rounded-xl border border-amber-300/40 bg-amber-950/40 p-2.5 sm:p-3">
               <p className="text-xs font-semibold text-amber-100">
                 Move stacked tokens with {pairChoice.pairMove.number}:
               </p>
@@ -1059,7 +1066,7 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.pairMove)}
-                  className="flex-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0f172a]"
+                  className="flex-1 touch-manipulation rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-[#0f172a] sm:py-1.5"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
                 </button>
@@ -1067,7 +1074,7 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.singleMove)}
-                  className="flex-1 rounded-lg bg-[#4f46e5] px-2.5 py-1.5 text-xs font-semibold text-white"
+                  className="flex-1 touch-manipulation rounded-lg bg-[#4f46e5] px-2.5 py-2 text-xs font-semibold text-white sm:py-1.5"
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>
@@ -1076,8 +1083,8 @@ export function Board({
           )}
 
           {allLegalMoves.length > 0 && (
-            <div className="w-full space-y-1.5 border-t border-white/10 pt-2">
-              <p className="text-xs text-white/60">Keyboard move options:</p>
+            <div className="hidden w-full space-y-1.5 border-t border-white/10 pt-2 sm:block">
+              <p className="text-xs text-white/60">Move options:</p>
               <div className="flex flex-wrap gap-1.5">
                 {allLegalMoves.slice(0, 8).map((m, idx) => (
                   <button
@@ -1085,7 +1092,7 @@ export function Board({
                     type="button"
                     disabled={busy}
                     onClick={() => triggerMove(m)}
-                    className="rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
+                    className="touch-manipulation rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
                   >
                     {m.mode === "pair"
                       ? `Pair T${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
@@ -1104,14 +1111,14 @@ export function Board({
         </div>
 
         {/* Rich Player Cards */}
-        <div className="rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl">
+        <div className="rounded-2xl border border-white/15 bg-black/25 p-3 shadow-xl sm:p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white/85">Players</h2>
             <span className="text-[11px] text-white/50">
               {room.players.filter((p) => p.state === "active").length} active
             </span>
           </div>
-          <ul className="mt-2.5 space-y-2 text-sm">
+          <ul className="mt-2.5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-1">
             {room.players.map((p) => {
               const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
               const isSelf = p.userId === room.you.userId;

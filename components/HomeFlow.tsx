@@ -63,7 +63,7 @@ export function HomeFlow() {
       />
 
       {authReady && (
-        <div className="w-full space-y-4 rounded-2xl border border-white/15 bg-black/25 p-6 shadow-xl">
+        <div className="w-full space-y-4 rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl sm:p-6">
           <div className="text-sm text-white/80">
             Ready as <span className="font-semibold text-white">{authReady.displayName}</span>
           </div>
@@ -83,7 +83,7 @@ export function HomeFlow() {
             Create Private Room
           </button>
 
-          <form onSubmit={handleJoinRoom} className="flex gap-2">
+          <form onSubmit={handleJoinRoom} className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={joinCode}
@@ -91,12 +91,12 @@ export function HomeFlow() {
               placeholder="Invite code or link"
               maxLength={120}
               aria-label="Invite code"
-              className="flex-1 rounded-xl border border-white/25 bg-black/30 px-3 py-2.5 tracking-wide text-white placeholder:tracking-normal placeholder:text-white/40 focus:border-white focus:outline-none"
+              className="flex-1 rounded-xl border border-white/25 bg-black/30 px-3 py-2.5 text-base tracking-wide text-white placeholder:tracking-normal placeholder:text-white/40 focus:border-white focus:outline-none sm:text-sm"
             />
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-white px-4 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 disabled:opacity-50"
+              className="touch-manipulation rounded-xl bg-white px-4 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 disabled:opacity-50"
             >
               Join
             </button>

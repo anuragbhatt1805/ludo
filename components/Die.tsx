@@ -87,7 +87,7 @@ export function Die({
             ? "Roll die"
             : `Die showing ${value ?? "none"}`
       }
-      className={`group relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-lg transition ${
+      className={`group relative flex h-14 w-14 shrink-0 touch-manipulation items-center justify-center rounded-2xl bg-white shadow-lg transition sm:h-16 sm:w-16 ${
         rolling
           ? "animate-die-roll ring-4 ring-amber-300"
           : canRoll && !busy
