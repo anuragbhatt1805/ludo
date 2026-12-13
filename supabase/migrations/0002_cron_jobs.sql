@@ -19,18 +19,18 @@ $$;
 revoke all on function public.cleanup_old_rooms() from public, anon, authenticated;
 grant execute on function public.cleanup_old_rooms() to service_role;
 
-do $$
+do $do$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.schedule(
       'delete-old-rooms',
       '30 20 * * *',
-      $$ select public.cleanup_old_rooms(); $$
+      $cmd$ select public.cleanup_old_rooms(); $cmd$
     );
     perform cron.schedule(
       'trim-cron-log',
       '45 20 * * *',
-      $$ delete from cron.job_run_details where end_time < now() - interval '7 days'; $$
+      $cmd$ delete from cron.job_run_details where end_time < now() - interval '7 days'; $cmd$
     );
   end if;
-end $$;
+end $do$;
