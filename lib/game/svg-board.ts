@@ -242,3 +242,56 @@ export function getTokenCoordinates(
 
   return geom.center;
 }
+
+/**
+ * Returns square-by-square SVG points from `fromProgress` to `toProgress` (inclusive).
+ */
+export function getTokenPath(
+  geom: BoardGeometry,
+  houseIndex: number,
+  tokenId: number,
+  fromProgress: number,
+  toProgress: number,
+): Point[] {
+  if (fromProgress === GHAR_PROGRESS && toProgress >= 0) {
+    const startPt = getTokenCoordinates(geom, houseIndex, tokenId, 0);
+    const gharPt = getTokenCoordinates(geom, houseIndex, tokenId, GHAR_PROGRESS);
+    const pts: Point[] = [gharPt, startPt];
+    for (let p = 1; p <= toProgress; p += 1) {
+      pts.push(getTokenCoordinates(geom, houseIndex, tokenId, p));
+    }
+    return pts;
+  }
+
+  if (toProgress < fromProgress) {
+    return [getTokenCoordinates(geom, houseIndex, tokenId, toProgress)];
+  }
+
+  const pts: Point[] = [];
+  for (let p = fromProgress; p <= toProgress; p += 1) {
+    pts.push(getTokenCoordinates(geom, houseIndex, tokenId, p));
+  }
+  return pts;
+}
+
+/**
+ * Returns reverse-track SVG points from a captured token's progress back to Start Square and Ghar.
+ */
+export function getCaptureBacktrackPath(
+  geom: BoardGeometry,
+  houseIndex: number,
+  tokenId: number,
+  fromProgress: number,
+): Point[] {
+  const gharPt = getTokenCoordinates(geom, houseIndex, tokenId, GHAR_PROGRESS);
+  if (fromProgress < 0) {
+    return [gharPt];
+  }
+
+  const pts: Point[] = [];
+  for (let p = fromProgress; p >= 0; p -= 1) {
+    pts.push(getTokenCoordinates(geom, houseIndex, tokenId, p));
+  }
+  pts.push(gharPt);
+  return pts;
+}
