@@ -1,6 +1,8 @@
 "use client";
 
 import type { PlayerColour } from "@/lib/game/constants";
+import type { MoveMode } from "@/lib/game/types";
+import type { GamePayload } from "@/lib/server/game-service";
 import type { RoomSnapshot } from "@/lib/server/repo";
 import { clearSeatToken, getSeatToken, setSeatToken } from "./seat-store";
 
@@ -114,4 +116,41 @@ export async function leaveRoomApi(code: string) {
     { method: "POST", roomCode: normalized, body: {} },
   );
   clearSeatToken(normalized);
+}
+
+export async function startGameApi(code: string, houseCount: number) {
+  const normalized = code.trim().toUpperCase();
+  return apiFetch<GamePayload>(
+    `/api/rooms/${encodeURIComponent(normalized)}/start`,
+    { method: "POST", roomCode: normalized, body: { houseCount } },
+  );
+}
+
+export async function rollDiceApi(
+  code: string,
+  version: number,
+  actionId = crypto.randomUUID(),
+) {
+  const normalized = code.trim().toUpperCase();
+  return apiFetch<GamePayload>(
+    `/api/rooms/${encodeURIComponent(normalized)}/roll`,
+    { method: "POST", roomCode: normalized, body: { actionId, version } },
+  );
+}
+
+export async function moveTokenApi(
+  code: string,
+  version: number,
+  move: { tokenIds: number[]; number: number; mode: MoveMode },
+  actionId = crypto.randomUUID(),
+) {
+  const normalized = code.trim().toUpperCase();
+  return apiFetch<GamePayload>(
+    `/api/rooms/${encodeURIComponent(normalized)}/move`,
+    {
+      method: "POST",
+      roomCode: normalized,
+      body: { actionId, version, ...move },
+    },
+  );
 }
