@@ -42,7 +42,11 @@ export function Token({
       }}
       style={{
         transform: `translate(${x}px, ${y}px)`,
-        transition: animated ? "transform 65ms linear" : undefined,
+        transition: animated
+          ? capturing
+            ? "transform 55ms linear"
+            : "transform 110ms linear"
+          : undefined,
         cursor: onClick ? "pointer" : "default",
       }}
     >

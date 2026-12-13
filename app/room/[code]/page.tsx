@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Board } from "@/components/Board";
 import { Lobby } from "@/components/Lobby";
@@ -47,6 +47,20 @@ export default function RoomPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const highestVersionRef = useRef(0);
+
+  const applyGamePayload = useCallback((payload: GamePayload) => {
+    if (payload.version <= highestVersionRef.current) {
+      return;
+    }
+    highestVersionRef.current = payload.version;
+    setSnapshot(payload.room);
+    setGamePayload(payload);
+    const rolled = extractLastDie(payload.events);
+    if (rolled !== null) {
+      setLastDie(rolled);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -81,12 +95,7 @@ export default function RoomPage() {
           },
           onState: (payload) => {
             if (!active) return;
-            setSnapshot(payload.room);
-            setGamePayload(payload);
-            const rolled = extractLastDie(payload.events);
-            if (rolled !== null) {
-              setLastDie(rolled);
-            }
+            applyGamePayload(payload);
           },
           onStatusChange: (isUp) => {
             if (active) setConnected(isUp);
@@ -117,7 +126,7 @@ export default function RoomPage() {
       active = false;
       disconnect?.();
     };
-  }, [code, router]);
+  }, [applyGamePayload, code, router]);
 
   async function handleSelectColour(colour: PlayerColour) {
     try {
@@ -144,8 +153,7 @@ export default function RoomPage() {
       setError(null);
       setBusy(true);
       const payload = await startGameApi(code, houseCount);
-      setSnapshot(payload.room);
-      setGamePayload(payload);
+      applyGamePayload(payload);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start game.");
     } finally {
@@ -159,12 +167,7 @@ export default function RoomPage() {
       setError(null);
       setBusy(true);
       const payload = await rollDiceApi(code, gamePayload.version);
-      setSnapshot(payload.room);
-      setGamePayload(payload);
-      const rolled = extractLastDie(payload.events);
-      if (rolled !== null) {
-        setLastDie(rolled);
-      }
+      applyGamePayload(payload);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Roll failed.");
     } finally {
@@ -178,8 +181,7 @@ export default function RoomPage() {
       setError(null);
       setBusy(true);
       const payload = await moveTokenApi(code, gamePayload.version, move);
-      setSnapshot(payload.room);
-      setGamePayload(payload);
+      applyGamePayload(payload);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Move failed.");
     } finally {

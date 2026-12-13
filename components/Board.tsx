@@ -83,6 +83,7 @@ export function Board({
   const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const boardScrollRef = useRef<HTMLDivElement | null>(null);
   const optimisticKeysRef = useRef<Set<string>>(new Set());
+  const pendingServerKeysRef = useRef<Set<string>>(new Set());
   const prevTokensRef = useRef<Record<string, TokenTuple>>(
     cloneState(state).tokens,
   );
@@ -135,8 +136,9 @@ export function Board({
     (
       key: string,
       path: Point[],
-      totalDurationMs: number,
+      stepMs: number,
       capturing: boolean,
+      holdUntilServer = false,
       onComplete?: () => void,
     ) => {
       if (prefersReducedMotion() || path.length <= 1) {
@@ -146,10 +148,6 @@ export function Board({
 
       clearTokenTimer(key);
       let stepIdx = 0;
-      const stepMs = Math.max(
-        18,
-        Math.min(75, Math.floor(totalDurationMs / (path.length - 1))),
-      );
 
       setAnimOverrides((prev) => ({
         ...prev,
@@ -160,12 +158,20 @@ export function Board({
         stepIdx += 1;
         if (stepIdx >= path.length) {
           clearTokenTimer(key);
-          setAnimOverrides((prev) => {
-            if (!(key in prev)) return prev;
-            const next = { ...prev };
-            delete next[key];
-            return next;
-          });
+          if (!holdUntilServer || !pendingServerKeysRef.current.has(key)) {
+            setAnimOverrides((prev) => {
+              if (!(key in prev)) return prev;
+              const next = { ...prev };
+              delete next[key];
+              return next;
+            });
+          } else {
+            setAnimOverrides((prev) => {
+              const curr = prev[key];
+              if (!curr) return prev;
+              return { ...prev, [key]: { ...curr, capturing: false } };
+            });
+          }
           onComplete?.();
           return;
         }
@@ -198,19 +204,36 @@ export function Board({
         const from = ev.type === "leave_ghar" ? GHAR_PROGRESS : ev.from;
         const to = ev.type === "leave_ghar" ? 0 : ev.to;
         const house = getHouseIndex(state, ev.seat);
-        const moveDur = ev.type === "leave_ghar" ? 220 : 340;
-        forwardDelayMs = Math.max(forwardDelayMs, moveDur);
+        const stepMs = ev.type === "leave_ghar" ? 300 : 115;
 
         for (const tokenId of ev.tokenIds) {
+          const path = getTokenPath(geom, house, tokenId, from, to);
+          const moveDur = Math.max(240, (path.length - 1) * stepMs);
+          forwardDelayMs = Math.max(forwardDelayMs, moveDur);
+          const tokKey = `${ev.seat}:${tokenId}`;
           const optKey = `move:${ev.seat}:${tokenId}:${to}`;
+
           if (optimisticKeysRef.current.delete(optKey)) {
+            pendingServerKeysRef.current.delete(tokKey);
+            // Release held optimistic final override if forward animation already completed
+            if (!timersRef.current.has(tokKey)) {
+              const clearT = setTimeout(() => {
+                timeoutsRef.current.delete(clearT);
+                setAnimOverrides((prev) => {
+                  if (!(tokKey in prev)) return prev;
+                  const next = { ...prev };
+                  delete next[tokKey];
+                  return next;
+                });
+              }, 0);
+              timeoutsRef.current.add(clearT);
+            }
             continue;
           }
-          const path = getTokenPath(geom, house, tokenId, from, to);
-          const tokKey = `${ev.seat}:${tokenId}`;
+
           const t = setTimeout(() => {
             timeoutsRef.current.delete(t);
-            animateAlongPath(tokKey, path, moveDur, false);
+            animateAlongPath(tokKey, path, stepMs, false);
           }, 0);
           timeoutsRef.current.add(t);
         }
@@ -219,8 +242,22 @@ export function Board({
           const victimHouse = getHouseIndex(state, victim.seat);
           const prevTuple = prevTokens[String(victim.seat)];
           for (const tokenId of victim.tokenIds) {
+            const tokKey = `${victim.seat}:${tokenId}`;
             const optKey = `cap:${victim.seat}:${tokenId}`;
             if (optimisticKeysRef.current.delete(optKey)) {
+              pendingServerKeysRef.current.delete(tokKey);
+              if (!timersRef.current.has(tokKey)) {
+                const clearT = setTimeout(() => {
+                  timeoutsRef.current.delete(clearT);
+                  setAnimOverrides((prev) => {
+                    if (!(tokKey in prev)) return prev;
+                    const next = { ...prev };
+                    delete next[tokKey];
+                    return next;
+                  });
+                }, 0);
+                timeoutsRef.current.add(clearT);
+              }
               continue;
             }
             const fromProg = prevTuple?.[tokenId] ?? 0;
@@ -230,10 +267,13 @@ export function Board({
               tokenId,
               fromProg,
             );
-            const tokKey = `${victim.seat}:${tokenId}`;
+            const backtrackStepMs = Math.max(
+              55,
+              Math.min(90, Math.floor(1600 / Math.max(1, backtrack.length - 1))),
+            );
             const t = setTimeout(() => {
               timeoutsRef.current.delete(t);
-              animateAlongPath(tokKey, backtrack, 650, true);
+              animateAlongPath(tokKey, backtrack, backtrackStepMs, true);
             }, forwardDelayMs);
             timeoutsRef.current.add(t);
           }
@@ -364,7 +404,7 @@ export function Board({
             ? fromProgress + chosen.number
             : fromProgress + chosen.number / 2;
 
-      const forwardDur = fromProgress === GHAR_PROGRESS ? 240 : 360;
+      const forwardStepMs = fromProgress === GHAR_PROGRESS ? 300 : 115;
 
       // Preview captures locally so victim backtrack starts smoothly while request is in-flight
       const simState = cloneState(state);
@@ -375,15 +415,17 @@ export function Board({
         toProgress,
       );
 
+      let forwardTotalMs = 260;
       for (const tokenId of chosen.tokenIds) {
         const path = getTokenPath(geom, house, tokenId, fromProgress, toProgress);
+        forwardTotalMs = Math.max(forwardTotalMs, (path.length - 1) * forwardStepMs);
         const tokKey = `${seat}:${tokenId}`;
         optimisticKeysRef.current.add(`move:${seat}:${tokenId}:${toProgress}`);
-        animateAlongPath(tokKey, path, forwardDur, false);
+        pendingServerKeysRef.current.add(tokKey);
+        animateAlongPath(tokKey, path, forwardStepMs, false, true);
       }
 
       if (predictedVictims.length > 0) {
-        const startDelay = Math.min(forwardDur, 280);
         const t = setTimeout(() => {
           timeoutsRef.current.delete(t);
           for (const victim of predictedVictims) {
@@ -397,18 +439,24 @@ export function Board({
                 tokenId,
                 victimFrom,
               );
+              const backtrackStepMs = Math.max(
+                55,
+                Math.min(90, Math.floor(1600 / Math.max(1, backtrack.length - 1))),
+              );
               const tokKey = `${victim.seat}:${tokenId}`;
               optimisticKeysRef.current.add(`cap:${victim.seat}:${tokenId}`);
-              animateAlongPath(tokKey, backtrack, 680, true);
+              pendingServerKeysRef.current.add(tokKey);
+              animateAlongPath(tokKey, backtrack, backtrackStepMs, true, true);
             }
           }
-        }, startDelay);
+        }, forwardTotalMs);
         timeoutsRef.current.add(t);
       }
     }
 
     onMove(chosen).catch(() => {
       optimisticKeysRef.current.clear();
+      pendingServerKeysRef.current.clear();
       clearAllAnimations();
     });
   }
