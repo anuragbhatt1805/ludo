@@ -49,17 +49,17 @@ export function Token({
       {/* Subtle ground shadow */}
       <ellipse
         cx={0}
-        cy={r * 0.48}
-        rx={r * 0.85}
-        ry={r * 0.36}
+        cy={r * 0.72}
+        rx={r * 0.8}
+        ry={r * 0.3}
         fill="#000000"
         fillOpacity={0.35}
       />
 
       {highlighted && (
         <circle
-          cy={-r * 0.15}
-          r={r + 5}
+          cy={r * 0.05}
+          r={r + 4}
           fill="none"
           stroke="#fbbf24"
           strokeWidth={2.5}
@@ -69,8 +69,8 @@ export function Token({
 
       {capturing && (
         <circle
-          cy={-r * 0.15}
-          r={r + 6}
+          cy={r * 0.05}
+          r={r + 5}
           fill="none"
           stroke="#fca5a5"
           strokeWidth={2.5}
@@ -78,17 +78,17 @@ export function Token({
         />
       )}
 
-      {/* Pin body inspired by classic board pawns */}
+      {/* Pin body centered cleanly inside the square */}
       <path
-        d={`M 0 ${r * 0.55} C ${-r * 0.95} ${-r * 0.05}, ${-r * 0.95} ${-r * 1.15}, 0 ${-r * 1.15} C ${r * 0.95} ${-r * 1.15}, ${r * 0.95} ${-r * 0.05}, 0 ${r * 0.55} Z`}
+        d={`M 0 ${r * 0.78} C ${-r * 0.92} ${r * 0.16}, ${-r * 0.92} ${-r * 0.92}, 0 ${-r * 0.92} C ${r * 0.92} ${-r * 0.92}, ${r * 0.92} ${r * 0.16}, 0 ${r * 0.78} Z`}
         fill="#ffffff"
         stroke="#1e293b"
         strokeWidth={1.6}
       />
       <circle
         cx={0}
-        cy={-r * 0.42}
-        r={r * 0.58}
+        cy={-r * 0.18}
+        r={r * 0.56}
         fill={meta.hex}
         stroke="#0f172a"
         strokeOpacity={0.25}
@@ -97,28 +97,28 @@ export function Token({
 
       {/* Distinct accessibility symbol */}
       {meta.symbol === "circle" && (
-        <circle cx={0} cy={-r * 0.42} r={r * 0.23} fill="#ffffff" fillOpacity={0.92} />
+        <circle cx={0} cy={-r * 0.18} r={r * 0.22} fill="#ffffff" fillOpacity={0.92} />
       )}
       {meta.symbol === "square" && (
         <rect
-          x={-r * 0.22}
-          y={-r * 0.64}
-          width={r * 0.44}
-          height={r * 0.44}
+          x={-r * 0.21}
+          y={-r * 0.39}
+          width={r * 0.42}
+          height={r * 0.42}
           fill="#ffffff"
           fillOpacity={0.92}
         />
       )}
       {meta.symbol === "triangle" && (
         <polygon
-          points={`0,${-r * 0.72} ${r * 0.26},${-r * 0.24} ${-r * 0.26},${-r * 0.24}`}
+          points={`0,${-r * 0.46} ${r * 0.25},${r * 0.02} ${-r * 0.25},${r * 0.02}`}
           fill="#ffffff"
           fillOpacity={0.92}
         />
       )}
       {meta.symbol === "diamond" && (
         <polygon
-          points={`0,${-r * 0.74} ${r * 0.3},${-r * 0.42} 0,${-r * 0.1} ${-r * 0.3},${-r * 0.42}`}
+          points={`0,${-r * 0.48} ${r * 0.28},${-r * 0.18} 0,${r * 0.12} ${-r * 0.28},${-r * 0.18}`}
           fill="#ffffff"
           fillOpacity={0.92}
         />
@@ -128,10 +128,10 @@ export function Token({
         meta.symbol === "heart" ||
         meta.symbol === "cross") && (
         <text
-          y={-r * 0.22}
+          y={r * 0.02}
           textAnchor="middle"
           fill="#ffffff"
-          fontSize={r * 0.62}
+          fontSize={r * 0.6}
           fontWeight="bold"
         >
           {meta.symbol === "star"

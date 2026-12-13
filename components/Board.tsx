@@ -327,7 +327,7 @@ export function Board({
 
     for (const group of groups.values()) {
       if (group.length <= 1) continue;
-      const offset = geom.houseCount <= 4 ? 8 : 6;
+      const offset = Math.round(geom.cellSize * 0.2);
       group.forEach((item, idx) => {
         const angle = (idx * 2 * Math.PI) / group.length;
         item.x += Math.cos(angle) * offset;
@@ -430,7 +430,7 @@ export function Board({
     triggerMove(chosen);
   }
 
-  const tokenRadius = state.houseCount <= 4 ? 14 : state.houseCount <= 6 ? 11 : 9;
+  const tokenRadius = Math.round(geom.cellSize * 0.38);
   const isRolling = busy && state.phase === "rolling" && isMyTurn;
 
   return (
