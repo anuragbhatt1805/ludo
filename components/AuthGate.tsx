@@ -1,13 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/client/supabase";
+
+interface TurnstileApi {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      theme?: "light" | "dark" | "auto";
+      callback?: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
+    },
+  ) => string;
+  reset: (widgetId: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
 
 interface AuthGateProps {
   nextPath: string;
   initialError?: string | null;
   onAuthenticated?: (info: { displayName: string; isAnonymous: boolean }) => void;
 }
+
+const SITE_KEY = process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY;
 
 export function AuthGate({
   nextPath,
@@ -24,6 +47,9 @@ export function AuthGate({
     email: string | null;
   } | null>(null);
 
+  const turnstileRef = useRef<HTMLDivElement | null>(null);
+  const widgetIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     let active = true;
     const supabase = createBrowserSupabaseClient();
@@ -37,8 +63,8 @@ export function AuthGate({
           : typeof data.user.user_metadata?.full_name === "string"
             ? data.user.user_metadata.full_name.slice(0, 20)
             : "";
-      if (metaName && !displayName) {
-        setDisplayName(metaName);
+      if (metaName) {
+        setDisplayName((prev) => prev || metaName);
       }
       setCurrentUser({
         id: data.user.id,
@@ -49,8 +75,70 @@ export function AuthGate({
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (currentUser || !SITE_KEY || !turnstileRef.current) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const renderWidget = () => {
+      if (
+        cancelled ||
+        !window.turnstile ||
+        !turnstileRef.current ||
+        widgetIdRef.current !== null
+      ) {
+        return;
+      }
+      widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
+        sitekey: SITE_KEY,
+        theme: "dark",
+        callback: (token) => {
+          setCaptchaToken(token);
+          setStatusMessage((prev) =>
+            prev?.includes("CAPTCHA") ? null : prev,
+          );
+        },
+        "expired-callback": () => {
+          setCaptchaToken("");
+        },
+        "error-callback": () => {
+          setCaptchaToken("");
+          setStatusMessage("CAPTCHA verification failed. Please retry.");
+        },
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const existingScript = document.querySelector<HTMLScriptElement>(
+        'script[src*="challenges.cloudflare.com/turnstile"]',
+      );
+      if (existingScript) {
+        existingScript.addEventListener("load", renderWidget, { once: true });
+      } else {
+        const script = document.createElement("script");
+        script.src =
+          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.onload = renderWidget;
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (widgetIdRef.current !== null && window.turnstile) {
+        window.turnstile.remove(widgetIdRef.current);
+        widgetIdRef.current = null;
+      }
+    };
+  }, [currentUser]);
 
   function validateName(): string | null {
     const trimmed = displayName.trim();
@@ -66,6 +154,11 @@ export function AuthGate({
     const trimmed = validateName();
     if (!trimmed) return;
 
+    if (!currentUser && SITE_KEY && !captchaToken) {
+      setStatusMessage("Please complete the CAPTCHA check first.");
+      return;
+    }
+
     setBusy(true);
     setStatusMessage(null);
     try {
@@ -78,19 +171,18 @@ export function AuthGate({
         return;
       }
 
-      const tokenToSend =
-        captchaToken.trim() ||
-        process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY ||
-        undefined;
-
       const { data, error } = await supabase.auth.signInAnonymously({
         options: {
-          captchaToken: tokenToSend,
+          captchaToken: captchaToken || undefined,
           data: { display_name: trimmed },
         },
       });
       if (error || !data.user) {
         setStatusMessage(error?.message ?? "Guest sign-in failed.");
+        if (widgetIdRef.current !== null && window.turnstile) {
+          window.turnstile.reset(widgetIdRef.current);
+          setCaptchaToken("");
+        }
         return;
       }
 
@@ -120,7 +212,6 @@ export function AuthGate({
         if (!linkError) {
           return;
         }
-        // If Google account already exists, fall back to direct Google sign-in (FR-03)
       }
 
       const { error } = await supabase.auth.signInWithOAuth({
@@ -165,19 +256,9 @@ export function AuthGate({
           />
         </div>
 
-        {!currentUser && process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY && (
-          <div className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-white/75">
-            <label htmlFor="captchaToken" className="block font-medium">
-              CAPTCHA verification token
-            </label>
-            <input
-              id="captchaToken"
-              type="text"
-              value={captchaToken}
-              onChange={(e) => setCaptchaToken(e.target.value)}
-              placeholder="Turnstile token (auto-provided in production)"
-              className="mt-1 w-full rounded border border-white/20 bg-black/30 px-2 py-1 text-white"
-            />
+        {!currentUser && SITE_KEY && (
+          <div className="flex justify-center rounded-lg border border-white/10 bg-black/20 p-2">
+            <div ref={turnstileRef} />
           </div>
         )}
 
