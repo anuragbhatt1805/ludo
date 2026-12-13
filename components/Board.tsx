@@ -1,10 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { getHouseIndex, legalMoves } from "@/lib/game";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  GHAR_PROGRESS,
+  cloneState,
+  getHouseIndex,
+  legalMoves,
+  resolveCaptures,
+} from "@/lib/game";
 import { COLOUR_META, type PlayerColour } from "@/lib/game/constants";
-import { buildBoardGeometry, getTokenCoordinates } from "@/lib/game/svg-board";
-import type { GameState, Move } from "@/lib/game/types";
+import {
+  buildBoardGeometry,
+  getCaptureBacktrackPath,
+  getTokenCoordinates,
+  getTokenPath,
+  type Point,
+} from "@/lib/game/svg-board";
+import type { GameEvent, GameState, Move, TokenTuple } from "@/lib/game/types";
 import type { RoomSnapshot } from "@/lib/server/repo";
 import { Die } from "./Die";
 import { PlayerSymbol } from "./PlayerSymbol";
@@ -14,6 +26,7 @@ import { Token } from "./Token";
 interface BoardProps {
   room: RoomSnapshot;
   state: GameState;
+  latestEvents: GameEvent[];
   lastDie: number | null;
   deadlineAt: string | null;
   serverTime: string | null;
@@ -24,9 +37,22 @@ interface BoardProps {
   onLeave: () => Promise<void>;
 }
 
+interface AnimOverride {
+  point: Point;
+  capturing: boolean;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 export function Board({
   room,
   state,
+  latestEvents,
   lastDie,
   deadlineAt,
   serverTime,
@@ -37,6 +63,10 @@ export function Board({
   onLeave,
 }: BoardProps) {
   const [zoom, setZoom] = useState<1 | 1.5 | 2>(1);
+  const [animOverrides, setAnimOverrides] = useState<
+    Record<string, AnimOverride>
+  >({});
+
   const geom = useMemo(
     () => buildBoardGeometry(state.houseCount),
     [state.houseCount],
@@ -45,6 +75,160 @@ export function Board({
   const isViewer = room.you.role === "viewer";
   const isMyTurn = !isViewer && room.you.seat === state.turnSeat;
   const activePlayer = room.players.find((p) => p.seat === state.turnSeat);
+
+  const timersRef = useRef<Map<string, ReturnType<typeof setInterval>>>(
+    new Map(),
+  );
+  const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const optimisticKeysRef = useRef<Set<string>>(new Set());
+  const prevTokensRef = useRef<Record<string, TokenTuple>>(
+    cloneState(state).tokens,
+  );
+  const lastEventsRef = useRef<GameEvent[]>(latestEvents);
+
+  const clearTokenTimer = useCallback((key: string) => {
+    const existing = timersRef.current.get(key);
+    if (existing !== undefined) {
+      clearInterval(existing);
+      timersRef.current.delete(key);
+    }
+  }, []);
+
+  const clearAllAnimations = useCallback(() => {
+    for (const timer of timersRef.current.values()) {
+      clearInterval(timer);
+    }
+    timersRef.current.clear();
+    for (const t of timeoutsRef.current) {
+      clearTimeout(t);
+    }
+    timeoutsRef.current.clear();
+    setAnimOverrides({});
+  }, []);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    const timeouts = timeoutsRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearInterval(timer);
+      }
+      for (const t of timeouts) {
+        clearTimeout(t);
+      }
+    };
+  }, []);
+
+  const animateAlongPath = useCallback(
+    (
+      key: string,
+      path: Point[],
+      totalDurationMs: number,
+      capturing: boolean,
+      onComplete?: () => void,
+    ) => {
+      if (prefersReducedMotion() || path.length <= 1) {
+        onComplete?.();
+        return;
+      }
+
+      clearTokenTimer(key);
+      let stepIdx = 0;
+      const stepMs = Math.max(
+        18,
+        Math.min(75, Math.floor(totalDurationMs / (path.length - 1))),
+      );
+
+      setAnimOverrides((prev) => ({
+        ...prev,
+        [key]: { point: path[0]!, capturing },
+      }));
+
+      const timer = setInterval(() => {
+        stepIdx += 1;
+        if (stepIdx >= path.length) {
+          clearTokenTimer(key);
+          setAnimOverrides((prev) => {
+            if (!(key in prev)) return prev;
+            const next = { ...prev };
+            delete next[key];
+            return next;
+          });
+          onComplete?.();
+          return;
+        }
+        setAnimOverrides((prev) => ({
+          ...prev,
+          [key]: { point: path[stepIdx]!, capturing },
+        }));
+      }, stepMs);
+
+      timersRef.current.set(key, timer);
+    },
+    [clearTokenTimer],
+  );
+
+  // Trigger step-by-step forward & capture backtrack animations from SSE / server events
+  useEffect(() => {
+    const prevTokens = prevTokensRef.current;
+    const isNewBatch = latestEvents !== lastEventsRef.current;
+    lastEventsRef.current = latestEvents;
+    prevTokensRef.current = cloneState(state).tokens;
+
+    if (!isNewBatch || latestEvents.length === 0) {
+      return;
+    }
+
+    let forwardDelayMs = 0;
+
+    for (const ev of latestEvents) {
+      if (ev.type === "leave_ghar" || ev.type === "move") {
+        const from = ev.type === "leave_ghar" ? GHAR_PROGRESS : ev.from;
+        const to = ev.type === "leave_ghar" ? 0 : ev.to;
+        const house = getHouseIndex(state, ev.seat);
+        const moveDur = ev.type === "leave_ghar" ? 220 : 340;
+        forwardDelayMs = Math.max(forwardDelayMs, moveDur);
+
+        for (const tokenId of ev.tokenIds) {
+          const optKey = `move:${ev.seat}:${tokenId}:${to}`;
+          if (optimisticKeysRef.current.delete(optKey)) {
+            continue;
+          }
+          const path = getTokenPath(geom, house, tokenId, from, to);
+          const tokKey = `${ev.seat}:${tokenId}`;
+          const t = setTimeout(() => {
+            timeoutsRef.current.delete(t);
+            animateAlongPath(tokKey, path, moveDur, false);
+          }, 0);
+          timeoutsRef.current.add(t);
+        }
+      } else if (ev.type === "capture") {
+        for (const victim of ev.victims) {
+          const victimHouse = getHouseIndex(state, victim.seat);
+          const prevTuple = prevTokens[String(victim.seat)];
+          for (const tokenId of victim.tokenIds) {
+            const optKey = `cap:${victim.seat}:${tokenId}`;
+            if (optimisticKeysRef.current.delete(optKey)) {
+              continue;
+            }
+            const fromProg = prevTuple?.[tokenId] ?? 0;
+            const backtrack = getCaptureBacktrackPath(
+              geom,
+              victimHouse,
+              tokenId,
+              fromProg,
+            );
+            const tokKey = `${victim.seat}:${tokenId}`;
+            const t = setTimeout(() => {
+              timeoutsRef.current.delete(t);
+              animateAlongPath(tokKey, backtrack, 650, true);
+            }, forwardDelayMs);
+            timeoutsRef.current.add(t);
+          }
+        }
+      }
+    }
+  }, [animateAlongPath, geom, latestEvents, state]);
 
   const allLegalMoves = useMemo(
     () => (isMyTurn && state.phase === "moving" ? legalMoves(state) : []),
@@ -136,6 +320,71 @@ export function Board({
     return matching;
   }
 
+  function triggerMove(chosen: Move) {
+    setPairChoice(null);
+
+    const seat = state.turnSeat;
+    const seatTuple = state.tokens[String(seat)];
+    const house = getHouseIndex(state, seat);
+
+    if (seatTuple && !prefersReducedMotion()) {
+      const fromProgress = seatTuple[chosen.tokenIds[0]!]!;
+      const toProgress =
+        fromProgress === GHAR_PROGRESS
+          ? 0
+          : chosen.mode === "single"
+            ? fromProgress + chosen.number
+            : fromProgress + chosen.number / 2;
+
+      const forwardDur = fromProgress === GHAR_PROGRESS ? 240 : 360;
+
+      // Preview captures locally so victim backtrack starts smoothly while request is in-flight
+      const simState = cloneState(state);
+      const predictedVictims = resolveCaptures(
+        simState,
+        seat,
+        chosen.mode,
+        toProgress,
+      );
+
+      for (const tokenId of chosen.tokenIds) {
+        const path = getTokenPath(geom, house, tokenId, fromProgress, toProgress);
+        const tokKey = `${seat}:${tokenId}`;
+        optimisticKeysRef.current.add(`move:${seat}:${tokenId}:${toProgress}`);
+        animateAlongPath(tokKey, path, forwardDur, false);
+      }
+
+      if (predictedVictims.length > 0) {
+        const startDelay = Math.min(forwardDur, 280);
+        const t = setTimeout(() => {
+          timeoutsRef.current.delete(t);
+          for (const victim of predictedVictims) {
+            const victimHouse = getHouseIndex(state, victim.seat);
+            const victimTuple = state.tokens[String(victim.seat)];
+            for (const tokenId of victim.tokenIds) {
+              const victimFrom = victimTuple?.[tokenId] ?? 0;
+              const backtrack = getCaptureBacktrackPath(
+                geom,
+                victimHouse,
+                tokenId,
+                victimFrom,
+              );
+              const tokKey = `${victim.seat}:${tokenId}`;
+              optimisticKeysRef.current.add(`cap:${victim.seat}:${tokenId}`);
+              animateAlongPath(tokKey, backtrack, 680, true);
+            }
+          }
+        }, startDelay);
+        timeoutsRef.current.add(t);
+      }
+    }
+
+    onMove(chosen).catch(() => {
+      optimisticKeysRef.current.clear();
+      clearAllAnimations();
+    });
+  }
+
   function handleTokenClick(seat: number, tokenId: number) {
     if (!isMyTurn || seat !== room.you.seat || busy) return;
     const candidates = movesForToken(tokenId);
@@ -150,11 +399,11 @@ export function Board({
     }
 
     const chosen = pair ?? single ?? candidates[0]!;
-    setPairChoice(null);
-    void onMove(chosen);
+    triggerMove(chosen);
   }
 
   const tokenRadius = state.houseCount <= 4 ? 14 : state.houseCount <= 6 ? 11 : 9;
+  const isRolling = busy && state.phase === "rolling" && isMyTurn;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 lg:flex-row lg:items-start">
@@ -188,149 +437,155 @@ export function Board({
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
           >
-          {/* Center Goal */}
-          <circle
-            cx={geom.center.x}
-            cy={geom.center.y}
-            r={state.houseCount <= 4 ? 64 : 80}
-            fill="#2b070e"
-            stroke="#ffffff"
-            strokeOpacity={0.35}
-            strokeWidth={3}
-          />
-          <text
-            x={geom.center.x}
-            y={geom.center.y + 6}
-            textAnchor="middle"
-            fill="#ffffff"
-            fontSize="20"
-            fontWeight="700"
-            opacity={0.75}
-          >
-            GOAL
-          </text>
+            {/* Center Goal */}
+            <circle
+              cx={geom.center.x}
+              cy={geom.center.y}
+              r={state.houseCount <= 4 ? 64 : 80}
+              fill="#2b070e"
+              stroke="#ffffff"
+              strokeOpacity={0.35}
+              strokeWidth={3}
+            />
+            <text
+              x={geom.center.x}
+              y={geom.center.y + 6}
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="20"
+              fontWeight="700"
+              opacity={0.75}
+            >
+              GOAL
+            </text>
 
-          {/* Ghar boxes */}
-          {geom.ghars.map((ghar) => {
-            const colour = houseColours.get(ghar.houseIndex);
-            const hex = colour ? COLOUR_META[colour].hex : "#4b5563";
-            const boxSize = state.houseCount <= 4 ? 132 : state.houseCount <= 6 ? 94 : 72;
-            return (
-              <g key={`ghar-${ghar.houseIndex}`}>
-                <rect
-                  x={ghar.center.x - boxSize / 2}
-                  y={ghar.center.y - boxSize / 2}
-                  width={boxSize}
-                  height={boxSize}
-                  rx={16}
-                  fill={hex}
-                  fillOpacity={0.22}
-                  stroke={hex}
-                  strokeWidth={2.5}
-                />
-                {ghar.slots.map((slot, idx) => (
-                  <circle
-                    key={idx}
-                    cx={slot.x}
-                    cy={slot.y}
-                    r={tokenRadius + 2}
-                    fill="#1f0509"
+            {/* Ghar boxes */}
+            {geom.ghars.map((ghar) => {
+              const colour = houseColours.get(ghar.houseIndex);
+              const hex = colour ? COLOUR_META[colour].hex : "#4b5563";
+              const boxSize = state.houseCount <= 4 ? 132 : state.houseCount <= 6 ? 94 : 72;
+              return (
+                <g key={`ghar-${ghar.houseIndex}`}>
+                  <rect
+                    x={ghar.center.x - boxSize / 2}
+                    y={ghar.center.y - boxSize / 2}
+                    width={boxSize}
+                    height={boxSize}
+                    rx={16}
+                    fill={hex}
+                    fillOpacity={0.22}
                     stroke={hex}
-                    strokeOpacity={0.7}
-                    strokeWidth={1.5}
+                    strokeWidth={2.5}
                   />
-                ))}
-              </g>
-            );
-          })}
+                  {ghar.slots.map((slot, idx) => (
+                    <circle
+                      key={idx}
+                      cx={slot.x}
+                      cy={slot.y}
+                      r={tokenRadius + 2}
+                      fill="#1f0509"
+                      stroke={hex}
+                      strokeOpacity={0.7}
+                      strokeWidth={1.5}
+                    />
+                  ))}
+                </g>
+              );
+            })}
 
-          {/* Shared track cells */}
-          {geom.trackCells.map((cell) => {
-            const startColour =
-              cell.startHouse !== null ? houseColours.get(cell.startHouse) : undefined;
-            const fillHex = startColour
-              ? COLOUR_META[startColour].hex
-              : cell.isSafe
-                ? "#52222c"
-                : "#2d0b12";
-            return (
-              <g
-                key={`track-${cell.square}`}
-                transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
-              >
-                <rect
-                  x={-cell.size / 2}
-                  y={-cell.size / 2}
-                  width={cell.size}
-                  height={cell.size}
-                  rx={4}
-                  fill={fillHex}
-                  fillOpacity={startColour ? 0.55 : 0.9}
-                  stroke="#ffffff"
-                  strokeOpacity={0.35}
-                  strokeWidth={1.2}
+            {/* Shared track cells */}
+            {geom.trackCells.map((cell) => {
+              const startColour =
+                cell.startHouse !== null ? houseColours.get(cell.startHouse) : undefined;
+              const fillHex = startColour
+                ? COLOUR_META[startColour].hex
+                : cell.isSafe
+                  ? "#52222c"
+                  : "#2d0b12";
+              return (
+                <g
+                  key={`track-${cell.square}`}
+                  transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
+                >
+                  <rect
+                    x={-cell.size / 2}
+                    y={-cell.size / 2}
+                    width={cell.size}
+                    height={cell.size}
+                    rx={4}
+                    fill={fillHex}
+                    fillOpacity={startColour ? 0.55 : 0.9}
+                    stroke="#ffffff"
+                    strokeOpacity={0.35}
+                    strokeWidth={1.2}
+                  />
+                  {cell.isSafe && (
+                    <text
+                      x="0"
+                      y="4"
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize={cell.size * 0.4}
+                      opacity={0.75}
+                    >
+                      ★
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Goal / Safe Columns */}
+            {geom.columnCells.map((cell) => {
+              const colour = houseColours.get(cell.houseIndex);
+              const hex = colour ? COLOUR_META[colour].hex : "#6b7280";
+              return (
+                <g
+                  key={`col-${cell.houseIndex}-${cell.step}`}
+                  transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
+                >
+                  <rect
+                    x={-cell.size / 2}
+                    y={-cell.size / 2}
+                    width={cell.size}
+                    height={cell.size}
+                    rx={4}
+                    fill={hex}
+                    fillOpacity={0.45}
+                    stroke="#ffffff"
+                    strokeOpacity={0.45}
+                    strokeWidth={1.2}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Tokens */}
+            {tokenPositions.map((t) => {
+              const animKey = `${t.seat}:${t.tokenId}`;
+              const override = animOverrides[animKey];
+              const renderX = override ? override.point.x : t.x;
+              const renderY = override ? override.point.y : t.y;
+              const canClick =
+                isMyTurn &&
+                state.phase === "moving" &&
+                t.seat === room.you.seat &&
+                movesForToken(t.tokenId).length > 0;
+              return (
+                <Token
+                  key={`tok-${t.seat}-${t.tokenId}`}
+                  x={renderX}
+                  y={renderY}
+                  colour={t.colour}
+                  radius={tokenRadius}
+                  highlighted={canClick}
+                  animated={Boolean(override)}
+                  capturing={Boolean(override?.capturing)}
+                  label={`Seat ${t.seat} token ${t.tokenId + 1}`}
+                  onClick={canClick ? () => handleTokenClick(t.seat, t.tokenId) : undefined}
                 />
-                {cell.isSafe && (
-                  <text
-                    x="0"
-                    y="4"
-                    textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize={cell.size * 0.4}
-                    opacity={0.75}
-                  >
-                    ★
-                  </text>
-                )}
-              </g>
-            );
-          })}
-
-          {/* Goal / Safe Columns */}
-          {geom.columnCells.map((cell) => {
-            const colour = houseColours.get(cell.houseIndex);
-            const hex = colour ? COLOUR_META[colour].hex : "#6b7280";
-            return (
-              <g
-                key={`col-${cell.houseIndex}-${cell.step}`}
-                transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
-              >
-                <rect
-                  x={-cell.size / 2}
-                  y={-cell.size / 2}
-                  width={cell.size}
-                  height={cell.size}
-                  rx={4}
-                  fill={hex}
-                  fillOpacity={0.45}
-                  stroke="#ffffff"
-                  strokeOpacity={0.45}
-                  strokeWidth={1.2}
-                />
-              </g>
-            );
-          })}
-
-          {/* Tokens */}
-          {tokenPositions.map((t) => {
-            const canClick =
-              isMyTurn &&
-              state.phase === "moving" &&
-              t.seat === room.you.seat &&
-              movesForToken(t.tokenId).length > 0;
-            return (
-              <Token
-                key={`tok-${t.seat}-${t.tokenId}`}
-                x={t.x}
-                y={t.y}
-                colour={t.colour}
-                radius={tokenRadius}
-                highlighted={canClick}
-                label={`Seat ${t.seat} token ${t.tokenId + 1}`}
-                onClick={canClick ? () => handleTokenClick(t.seat, t.tokenId) : undefined}
-              />
-            );
-          })}
+              );
+            })}
           </svg>
         </div>
       </div>
@@ -344,7 +599,11 @@ export function Board({
                 Room {room.inviteCode}
               </p>
               <p className="text-sm font-semibold">
-                {isViewer ? "Viewer Mode" : isMyTurn ? "Your Turn" : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
+                {isViewer
+                  ? "Viewer Mode"
+                  : isMyTurn
+                    ? "Your Turn"
+                    : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
               </p>
             </div>
             <button
@@ -371,6 +630,7 @@ export function Board({
             value={lastDie}
             canRoll={isMyTurn && state.phase === "rolling"}
             busy={busy}
+            rolling={isRolling}
             onRoll={() => {
               setPairChoice(null);
               void onRoll();
@@ -378,15 +638,17 @@ export function Board({
           />
 
           <p className="text-xs text-white/75">
-            {state.phase === "rolling"
-              ? isMyTurn
-                ? "Click the die to roll."
-                : "Waiting for roll…"
-              : state.phase === "moving"
+            {isRolling
+              ? "Rolling die…"
+              : state.phase === "rolling"
                 ? isMyTurn
-                  ? "Select a number & highlighted token."
-                  : "Waiting for move…"
-                : "Game finished."}
+                  ? "Click the die to roll."
+                  : "Waiting for roll…"
+                : state.phase === "moving"
+                  ? isMyTurn
+                    ? "Select a number & highlighted token."
+                    : "Waiting for move…"
+                  : "Game finished."}
           </p>
 
           {(state.sequence.length > 0 || state.pending.length > 0) && (
@@ -442,11 +704,7 @@ export function Board({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    const m = pairChoice.pairMove;
-                    setPairChoice(null);
-                    void onMove(m);
-                  }}
+                  onClick={() => triggerMove(pairChoice.pairMove)}
                   className="flex-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5a0f1b]"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
@@ -454,11 +712,7 @@ export function Board({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => {
-                    const m = pairChoice.singleMove;
-                    setPairChoice(null);
-                    void onMove(m);
-                  }}
+                  onClick={() => triggerMove(pairChoice.singleMove)}
                   className="flex-1 rounded-lg bg-[#a4161a] px-2.5 py-1.5 text-xs font-semibold text-white"
                 >
                   Single (+{pairChoice.singleMove.number})
@@ -476,10 +730,7 @@ export function Board({
                     key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
                     type="button"
                     disabled={busy}
-                    onClick={() => {
-                      setPairChoice(null);
-                      void onMove(m);
-                    }}
+                    onClick={() => triggerMove(m)}
                     className="rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
                   >
                     {m.mode === "pair"

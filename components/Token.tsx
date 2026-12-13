@@ -8,6 +8,8 @@ interface TokenProps {
   colour: PlayerColour;
   radius: number;
   highlighted?: boolean;
+  animated?: boolean;
+  capturing?: boolean;
   label: string;
   onClick?: () => void;
 }
@@ -18,6 +20,8 @@ export function Token({
   colour,
   radius,
   highlighted = false,
+  animated = false,
+  capturing = false,
   label,
   onClick,
 }: TokenProps) {
@@ -25,7 +29,6 @@ export function Token({
 
   return (
     <g
-      transform={`translate(${x}, ${y})`}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
       aria-label={label}
@@ -36,7 +39,11 @@ export function Token({
           onClick();
         }
       }}
-      style={{ cursor: onClick ? "pointer" : "default" }}
+      style={{
+        transform: `translate(${x}px, ${y}px)`,
+        transition: animated ? "transform 65ms linear" : undefined,
+        cursor: onClick ? "pointer" : "default",
+      }}
     >
       {highlighted && (
         <circle
@@ -45,6 +52,15 @@ export function Token({
           stroke="#ffffff"
           strokeWidth={2.5}
           strokeDasharray="4 2"
+        />
+      )}
+      {capturing && (
+        <circle
+          r={radius + 6}
+          fill="none"
+          stroke="#fca5a5"
+          strokeWidth={2.5}
+          strokeOpacity={0.9}
         />
       )}
       <circle

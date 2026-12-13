@@ -244,6 +244,7 @@ export default function RoomPage() {
         <Board
           room={snapshot}
           state={gamePayload.state}
+          latestEvents={gamePayload.events}
           lastDie={lastDie}
           deadlineAt={gamePayload.deadlineAt}
           serverTime={gamePayload.serverTime}

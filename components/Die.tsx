@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 interface DieProps {
   value: number | null;
   canRoll: boolean;
   busy: boolean;
+  rolling?: boolean;
   onRoll: () => void;
 }
 
@@ -41,26 +44,66 @@ const PIP_POSITIONS: Record<number, [number, number][]> = {
   ],
 };
 
-export function Die({ value, canRoll, busy, onRoll }: DieProps) {
-  const pips = value ? (PIP_POSITIONS[value] ?? []) : [];
+export function Die({
+  value,
+  canRoll,
+  busy,
+  rolling = false,
+  onRoll,
+}: DieProps) {
+  const [cycleFace, setCycleFace] = useState<number>(value ?? 1);
+
+  useEffect(() => {
+    if (!rolling) {
+      return;
+    }
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCycleFace((prev) => ((prev % 6) + 1));
+    }, 80);
+
+    return () => clearInterval(timer);
+  }, [rolling]);
+
+  const shownValue = rolling ? cycleFace : value;
+  const pips = shownValue ? (PIP_POSITIONS[shownValue] ?? []) : [];
 
   return (
     <button
       type="button"
       disabled={!canRoll || busy}
       onClick={onRoll}
-      aria-label={canRoll ? "Roll die" : `Die showing ${value ?? "none"}`}
+      aria-label={
+        rolling
+          ? "Rolling die"
+          : canRoll
+            ? "Roll die"
+            : `Die showing ${value ?? "none"}`
+      }
       className={`group relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-lg transition ${
-        canRoll && !busy
-          ? "ring-4 ring-amber-300/80 hover:scale-105 active:scale-95"
-          : "opacity-85"
+        rolling
+          ? "animate-die-roll ring-4 ring-amber-300"
+          : canRoll && !busy
+            ? "ring-4 ring-amber-300/80 hover:scale-105 active:scale-95"
+            : "opacity-90"
       }`}
     >
-      <svg viewBox="0 0 100 100" className="h-12 w-12">
+      <svg
+        key={rolling ? "rolling" : `settled-${value ?? "none"}`}
+        viewBox="0 0 100 100"
+        className={`h-12 w-12 ${!rolling && value ? "animate-die-land" : ""}`}
+      >
         {pips.map(([cx, cy], idx) => (
           <circle key={idx} cx={cx} cy={cy} r={8.5} fill="#5a0f1b" />
         ))}
-        {!value && (
+        {!shownValue && (
           <text
             x="50"
             y="58"
