@@ -670,10 +670,10 @@ export function Board({
   }
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center">
+    <div className="mx-auto flex w-full flex-col gap-3 sm:gap-4 lg:flex-row lg:items-start">
       {/* SVG Board with zoom & centered pan support */}
-      <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-2 shadow-2xl sm:p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
+      <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-2 shadow-2xl sm:p-2.5">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
           <span>{state.houseCount}-House Board</span>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
@@ -705,17 +705,13 @@ export function Board({
         </div>
         <div
           ref={boardScrollRef}
-          className="max-h-[65dvh] w-full overflow-auto rounded-xl sm:max-h-[76dvh] lg:max-h-[82dvh]"
+          className="max-h-[70dvh] w-full overflow-auto rounded-xl sm:max-h-[78dvh] lg:max-h-[86dvh]"
         >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
             style={
               zoom === 1
-                ? {
-                    width: "min(100%, 72dvh)",
-                    maxWidth: "860px",
-                    aspectRatio: "1 / 1",
-                  }
+                ? undefined
                 : {
                     width: `${zoom * 100}%`,
                     minWidth: `${zoom * 640}px`,
@@ -723,7 +719,11 @@ export function Board({
                     aspectRatio: "1 / 1",
                   }
             }
-            className={`${zoom === 1 ? "mx-auto" : ""} block h-auto select-none`}
+            className={`${
+              zoom === 1
+                ? "mx-auto aspect-square w-[min(100%,70dvh)] max-w-[920px] lg:w-[min(100%,84dvh)]"
+                : ""
+            } block h-auto select-none`}
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
           >
@@ -833,17 +833,17 @@ export function Board({
             <circle
               cx={geom.center.x}
               cy={geom.center.y}
-              r={state.houseCount <= 4 ? 22 : 24}
+              r={state.houseCount <= 4 ? 17 : 18}
               fill="#0f172a"
               stroke="#ffffff"
-              strokeWidth={2}
+              strokeWidth={1.8}
             />
             <text
               x={geom.center.x}
-              y={geom.center.y + 4}
+              y={geom.center.y + 3}
               textAnchor="middle"
               fill="#ffffff"
-              fontSize="10"
+              fontSize="8.5"
               fontWeight="800"
               letterSpacing="0.5"
             >
@@ -870,14 +870,12 @@ export function Board({
                   key={`track-${cell.square}`}
                   transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
                 >
-                  <rect
-                    x={-cell.size / 2}
-                    y={-cell.size / 2}
-                    width={cell.size}
-                    height={cell.size}
+                  <polygon
+                    points={cell.localPolygon.map((p) => `${p.x},${p.y}`).join(" ")}
                     fill={fillHex}
                     stroke="#334155"
                     strokeWidth={1.3}
+                    strokeLinejoin="round"
                   />
                   {cell.startHouse !== null && startMeta && (
                     <text
@@ -927,14 +925,12 @@ export function Board({
                   key={`col-${cell.houseIndex}-${cell.step}`}
                   transform={`translate(${cell.x}, ${cell.y}) rotate(${cell.angleDeg})`}
                 >
-                  <rect
-                    x={-cell.size / 2}
-                    y={-cell.size / 2}
-                    width={cell.size}
-                    height={cell.size}
+                  <polygon
+                    points={cell.localPolygon.map((p) => `${p.x},${p.y}`).join(" ")}
                     fill={hex}
                     stroke="#334155"
                     strokeWidth={1.3}
+                    strokeLinejoin="round"
                   />
                 </g>
               );

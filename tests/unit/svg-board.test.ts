@@ -14,6 +14,7 @@ describe("SVG Board Geometry (4 to 8 houses)", () => {
       expect(geom.columnCells).toHaveLength(5 * n);
       expect(geom.ghars).toHaveLength(n);
       expect(geom.goalWedges).toHaveLength(n);
+      expect(geom.goalRadius / geom.outerRadius).toBeLessThanOrEqual(0.24);
       for (const pt of geom.boardOutline) {
         expect(pt.x).toBeGreaterThan(0);
         expect(pt.x).toBeLessThan(geom.viewBoxSize);

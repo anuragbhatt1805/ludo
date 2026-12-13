@@ -17,6 +17,7 @@ export interface TrackCellGeom {
   x: number;
   y: number;
   size: number;
+  localPolygon: Point[];
   angleDeg: number;
   isSafe: boolean;
   startHouse: number | null;
@@ -30,6 +31,7 @@ export interface ColumnCellGeom {
   x: number;
   y: number;
   size: number;
+  localPolygon: Point[];
   angleDeg: number;
 }
 
@@ -54,12 +56,18 @@ export interface BoardGeometry {
   houseCount: number;
   viewBoxSize: number;
   cellSize: number;
+  goalRadius: number;
+  outerRadius: number;
   center: Point;
   boardOutline: Point[];
   trackCells: TrackCellGeom[];
   columnCells: ColumnCellGeom[];
   ghars: GharGeom[];
   goalWedges: GoalWedgeGeom[];
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
 function lerpPoint(a: Point, b: Point, t: number): Point {
@@ -79,34 +87,45 @@ function shrinkPolygon(pts: Point[], ratio: number): Point[] {
   return pts.map((p) => lerpPoint(c, p, ratio));
 }
 
-function getCellSize(houseCount: number): number {
+interface BoardScaleSpec {
+  colWIn: number;
+  colWOut: number;
+  rOut: number;
+  tokenCellSize: number;
+}
+
+function getBoardScaleSpec(houseCount: number): BoardScaleSpec {
   switch (houseCount) {
     case 4:
-      return 56;
+      return { colWIn: 59, colWOut: 59, rOut: 442.5, tokenCellSize: 59 };
     case 5:
-      return 50;
+      return { colWIn: 36, colWOut: 54, rOut: 458, tokenCellSize: 47 };
     case 6:
-      return 46;
+      return { colWIn: 32, colWOut: 50, rOut: 458, tokenCellSize: 42 };
     case 7:
-      return 42;
+      return { colWIn: 28, colWOut: 46, rOut: 458, tokenCellSize: 38 };
     default:
-      return 39;
+      return { colWIn: 26, colWOut: 44, rOut: 458, tokenCellSize: 35 };
   }
 }
 
 /**
  * Generates interlocking radial SVG coordinates for any N-house board (4..8).
- * Each 3x6 arm sits flush around an inner regular N-gon so adjacent arms and
- * corner/wedge Ghars form a gapless polygonal board.
+ * For N=5..8, arms taper cleanly toward a compact inner Goal polygon so the
+ * playable track, safe columns, and Ghars occupy maximum board area with minimal border margin.
  */
 export function buildBoardGeometry(houseCount: number): BoardGeometry {
   const viewBoxSize = 1000;
   const center: Point = { x: 500, y: 500 };
   const safe = safeSquares(houseCount);
-  const cellSize = getCellSize(houseCount);
-  const halfW = 1.5 * cellSize;
-  const rIn = halfW / Math.tan(Math.PI / houseCount);
-  const rOut = rIn + 6 * cellSize;
+  const spec = getBoardScaleSpec(houseCount);
+
+  const halfWIn = 1.5 * spec.colWIn;
+  const halfWOut = 1.5 * spec.colWOut;
+  const rIn = halfWIn / Math.tan(Math.PI / houseCount);
+  const rOut = spec.rOut;
+  const rowH = (rOut - rIn) / 6;
+  const cellSize = spec.tokenCellSize;
 
   const armVec = (h: number) => {
     const theta = -Math.PI / 2 + (h * 2 * Math.PI) / houseCount;
@@ -120,14 +139,40 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     };
   };
 
-  // Position on arm h at outward slot (0 = innermost, 5 = outermost) and lane (-1 left, 0 center, +1 right)
-  const armPoint = (h: number, slotFromInner: number, lane: -1 | 0 | 1): Point => {
+  // Returns world center + local tapered quad vertices for slot `slotFromInner` (0..5) and `lane` (-1..1)
+  const armCellGeom = (
+    h: number,
+    slotFromInner: number,
+    lane: -1 | 0 | 1,
+  ): { x: number; y: number; size: number; localPolygon: Point[] } => {
     const v = armVec(h);
-    const r = rIn + (slotFromInner + 0.5) * cellSize;
-    const lat = lane * cellSize;
+    const t0 = slotFromInner / 6;
+    const t1 = (slotFromInner + 1) / 6;
+    const tMid = (slotFromInner + 0.5) / 6;
+
+    const w0 = lerp(spec.colWIn, spec.colWOut, t0);
+    const w1 = lerp(spec.colWIn, spec.colWOut, t1);
+    const wMid = lerp(spec.colWIn, spec.colWOut, tMid);
+
+    const r = rIn + (slotFromInner + 0.5) * rowH;
+    const lat = lane * wMid;
+    const x = center.x + v.ux * r + v.px * lat;
+    const y = center.y + v.uy * r + v.py * lat;
+
+    const uL = lane - 0.5;
+    const uR = lane + 0.5;
+    const localPolygon: Point[] = [
+      { x: uL * w0 - lat, y: rowH / 2 },
+      { x: uR * w0 - lat, y: rowH / 2 },
+      { x: uR * w1 - lat, y: -rowH / 2 },
+      { x: uL * w1 - lat, y: -rowH / 2 },
+    ];
+
     return {
-      x: center.x + v.ux * r + v.px * lat,
-      y: center.y + v.uy * r + v.py * lat,
+      x,
+      y,
+      size: Math.min(wMid, rowH),
+      localPolygon,
     };
   };
 
@@ -140,12 +185,13 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     // 0..4: right lane of arm h moving inward (slots 4 down to 0)
     for (let i = 0; i < 5; i += 1) {
       const square = h * SQUARES_PER_HOUSE + i;
-      const pt = armPoint(h, 4 - i, 1);
+      const cell = armCellGeom(h, 4 - i, 1);
       trackCells.push({
         square,
-        x: pt.x,
-        y: pt.y,
-        size: cellSize,
+        x: cell.x,
+        y: cell.y,
+        size: cell.size,
+        localPolygon: cell.localPolygon,
         angleDeg: vCurr.angleDeg,
         isSafe: safe.has(square),
         startHouse: i === 0 ? h : null,
@@ -156,12 +202,13 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     // 5..10: left lane of arm nextH moving outward (slots 0 up to 5)
     for (let i = 0; i < 6; i += 1) {
       const square = h * SQUARES_PER_HOUSE + 5 + i;
-      const pt = armPoint(nextH, i, -1);
+      const cell = armCellGeom(nextH, i, -1);
       trackCells.push({
         square,
-        x: pt.x,
-        y: pt.y,
-        size: cellSize,
+        x: cell.x,
+        y: cell.y,
+        size: cell.size,
+        localPolygon: cell.localPolygon,
         angleDeg: vNext.angleDeg,
         isSafe: safe.has(square),
         startHouse: null,
@@ -170,13 +217,14 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     }
 
     // 11: outer tip center of arm nextH (slot 5, lane 0 — entry arrow into nextH's Goal Column)
-    const tipPt = armPoint(nextH, 5, 0);
+    const tipCell = armCellGeom(nextH, 5, 0);
     const sq11 = h * SQUARES_PER_HOUSE + 11;
     trackCells.push({
       square: sq11,
-      x: tipPt.x,
-      y: tipPt.y,
-      size: cellSize,
+      x: tipCell.x,
+      y: tipCell.y,
+      size: tipCell.size,
+      localPolygon: tipCell.localPolygon,
       angleDeg: vNext.angleDeg,
       isSafe: safe.has(sq11),
       startHouse: null,
@@ -184,13 +232,14 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     });
 
     // 12: outer corner of right lane of arm nextH (slot 5, lane +1)
-    const cornerPt = armPoint(nextH, 5, 1);
+    const cornerCell = armCellGeom(nextH, 5, 1);
     const sq12 = h * SQUARES_PER_HOUSE + 12;
     trackCells.push({
       square: sq12,
-      x: cornerPt.x,
-      y: cornerPt.y,
-      size: cellSize,
+      x: cornerCell.x,
+      y: cornerCell.y,
+      size: cornerCell.size,
+      localPolygon: cornerCell.localPolygon,
       angleDeg: vNext.angleDeg,
       isSafe: safe.has(sq12),
       startHouse: null,
@@ -202,14 +251,15 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
   for (let h = 0; h < houseCount; h += 1) {
     const v = armVec(h);
     for (let step = 0; step < 5; step += 1) {
-      const pt = armPoint(h, 4 - step, 0);
+      const cell = armCellGeom(h, 4 - step, 0);
       columnCells.push({
         houseIndex: h,
         step,
         progress: houseCount * SQUARES_PER_HOUSE - 1 + step,
-        x: pt.x,
-        y: pt.y,
-        size: cellSize,
+        x: cell.x,
+        y: cell.y,
+        size: cell.size,
+        localPolygon: cell.localPolygon,
         angleDeg: v.angleDeg,
       });
     }
@@ -220,15 +270,15 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
   for (let h = 0; h < houseCount; h += 1) {
     const v = armVec(h);
     const leftIn: Point = {
-      x: center.x + v.ux * rIn - v.px * halfW,
-      y: center.y + v.uy * rIn - v.py * halfW,
+      x: center.x + v.ux * rIn - v.px * halfWIn,
+      y: center.y + v.uy * rIn - v.py * halfWIn,
     };
     const rightIn: Point = {
-      x: center.x + v.ux * rIn + v.px * halfW,
-      y: center.y + v.uy * rIn + v.py * halfW,
+      x: center.x + v.ux * rIn + v.px * halfWIn,
+      y: center.y + v.uy * rIn + v.py * halfWIn,
     };
     const polygon = [center, leftIn, rightIn];
-    const wedgeCenter = lerpPoint(center, lerpPoint(leftIn, rightIn, 0.5), 0.52);
+    const wedgeCenter = lerpPoint(center, lerpPoint(leftIn, rightIn, 0.5), 0.62);
     goalWedges.push({
       houseIndex: h,
       polygon,
@@ -246,20 +296,20 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     const vNext = armVec(nextH);
 
     const armLeftOut: Point = {
-      x: center.x + vCurr.ux * rOut - vCurr.px * halfW,
-      y: center.y + vCurr.uy * rOut - vCurr.py * halfW,
+      x: center.x + vCurr.ux * rOut - vCurr.px * halfWOut,
+      y: center.y + vCurr.uy * rOut - vCurr.py * halfWOut,
     };
     const armRightOut: Point = {
-      x: center.x + vCurr.ux * rOut + vCurr.px * halfW,
-      y: center.y + vCurr.uy * rOut + vCurr.py * halfW,
+      x: center.x + vCurr.ux * rOut + vCurr.px * halfWOut,
+      y: center.y + vCurr.uy * rOut + vCurr.py * halfWOut,
     };
     const nextArmLeftOut: Point = {
-      x: center.x + vNext.ux * rOut - vNext.px * halfW,
-      y: center.y + vNext.uy * rOut - vNext.py * halfW,
+      x: center.x + vNext.ux * rOut - vNext.px * halfWOut,
+      y: center.y + vNext.uy * rOut - vNext.py * halfWOut,
     };
     const pIn: Point = {
-      x: center.x + vCurr.ux * rIn + vCurr.px * halfW,
-      y: center.y + vCurr.uy * rIn + vCurr.py * halfW,
+      x: center.x + vCurr.ux * rIn + vCurr.px * halfWIn,
+      y: center.y + vCurr.uy * rIn + vCurr.py * halfWIn,
     };
 
     if (houseCount === 4) {
@@ -288,7 +338,7 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
         slots,
         nameplatePos: {
           x: c.x,
-          y: isTopHalf ? c.y - 3 * cellSize - 18 : c.y + 3 * cellSize + 18,
+          y: isTopHalf ? c.y - 3 * cellSize - 17 : c.y + 3 * cellSize + 17,
         },
         nameplateAngleDeg: 0,
         nameplateWidth: 4.4 * cellSize,
@@ -327,7 +377,6 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
         ) *
           180) /
         Math.PI;
-      // Keep nameplate text upright
       if (angleDeg > 90 || angleDeg < -90) {
         angleDeg += 180;
       }
@@ -339,11 +388,11 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
         innerPolygon,
         slots,
         nameplatePos: {
-          x: edgeMid.x + outUx * 20,
-          y: edgeMid.y + outUy * 20,
+          x: edgeMid.x + outUx * 18,
+          y: edgeMid.y + outUy * 18,
         },
         nameplateAngleDeg: angleDeg,
-        nameplateWidth: Math.min(edgeLen * 0.78, 175),
+        nameplateWidth: Math.min(edgeLen * 0.78, 195),
       });
     }
   }
@@ -352,6 +401,8 @@ export function buildBoardGeometry(houseCount: number): BoardGeometry {
     houseCount,
     viewBoxSize,
     cellSize,
+    goalRadius: rIn,
+    outerRadius: rOut,
     center,
     boardOutline,
     trackCells,
@@ -376,7 +427,7 @@ export function getTokenCoordinates(
   if (progress === goal) {
     const wedge = geom.goalWedges[houseIndex];
     const base = wedge?.center ?? geom.center;
-    const spread = geom.houseCount <= 5 ? 9 : 7;
+    const spread = geom.houseCount <= 5 ? 8 : 6;
     return {
       x: base.x + ((tokenId % 2) - 0.5) * spread,
       y: base.y + (Math.floor(tokenId / 2) - 0.5) * spread,

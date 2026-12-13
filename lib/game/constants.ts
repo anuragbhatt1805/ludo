@@ -81,8 +81,8 @@ export const COLOUR_META: Record<PlayerColour, ColourMeta> = {
   },
   teal: {
     colour: "teal",
-    label: "Cyan",
-    hex: "#06b6d4",
+    label: "Dark Teal",
+    hex: "#0f766e",
     contrastHex: "#ffffff",
     symbol: "cross",
   },
