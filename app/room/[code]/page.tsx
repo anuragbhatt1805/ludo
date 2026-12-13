@@ -2,19 +2,37 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { Board } from "@/components/Board";
 import { Lobby } from "@/components/Lobby";
+import { Results } from "@/components/Results";
 import {
   ClientApiError,
   getRoomApi,
   joinRoomApi,
   leaveRoomApi,
+  moveTokenApi,
+  rollDiceApi,
   setColourApi,
   setReadyApi,
+  startGameApi,
 } from "@/lib/client/api";
 import { getSeatToken } from "@/lib/client/seat-store";
+import { connectRoomStream } from "@/lib/client/stream";
 import { createBrowserSupabaseClient } from "@/lib/client/supabase";
 import type { PlayerColour } from "@/lib/game/constants";
+import type { GameEvent, Move } from "@/lib/game/types";
+import type { GamePayload } from "@/lib/server/game-service";
 import type { RoomSnapshot } from "@/lib/server/repo";
+
+function extractLastDie(events: GameEvent[]): number | null {
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const ev = events[i];
+    if (ev?.type === "roll") {
+      return ev.die;
+    }
+  }
+  return null;
+}
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -22,11 +40,16 @@ export default function RoomPage() {
   const code = (params.code ?? "").toUpperCase();
 
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
+  const [gamePayload, setGamePayload] = useState<GamePayload | null>(null);
+  const [lastDie, setLastDie] = useState<number | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
+    let disconnect: (() => void) | null = null;
 
     async function init() {
       try {
@@ -36,21 +59,41 @@ export default function RoomPage() {
           if (!active) return;
           setSnapshot(res.snapshot);
           setError(null);
-          return;
+        } else {
+          const supabase = createBrowserSupabaseClient();
+          const { data } = await supabase.auth.getUser();
+          if (!active) return;
+          if (!data.user) {
+            router.replace(`/join/${encodeURIComponent(code)}`);
+            return;
+          }
+          const joined = await joinRoomApi(code);
+          if (!active) return;
+          setSnapshot(joined.snapshot);
+          setError(null);
         }
 
-        const supabase = createBrowserSupabaseClient();
-        const { data } = await supabase.auth.getUser();
-        if (!active) return;
-        if (!data.user) {
-          router.replace(`/join/${encodeURIComponent(code)}`);
-          return;
-        }
-
-        const joined = await joinRoomApi(code);
-        if (!active) return;
-        setSnapshot(joined.snapshot);
-        setError(null);
+        disconnect = connectRoomStream(code, {
+          onLobby: (room) => {
+            if (!active) return;
+            setSnapshot(room);
+          },
+          onState: (payload) => {
+            if (!active) return;
+            setSnapshot(payload.room);
+            setGamePayload(payload);
+            const rolled = extractLastDie(payload.events);
+            if (rolled !== null) {
+              setLastDie(rolled);
+            }
+          },
+          onStatusChange: (isUp) => {
+            if (active) setConnected(isUp);
+          },
+          onFatalError: (msg) => {
+            if (active) setError(msg);
+          },
+        });
       } catch (err) {
         if (!active) return;
         if (err instanceof ClientApiError && err.code === "NOT_SIGNED_IN") {
@@ -68,23 +111,9 @@ export default function RoomPage() {
     void init();
     return () => {
       active = false;
+      disconnect?.();
     };
   }, [code, router]);
-
-  // Temporary lobby poll until Phase 4 SSE stream replaces it
-  useEffect(() => {
-    if (!snapshot || snapshot.status !== "lobby") {
-      return;
-    }
-    const timer = setInterval(() => {
-      getRoomApi(code)
-        .then((res) => setSnapshot(res.snapshot))
-        .catch(() => {
-          // Handled on explicit user actions
-        });
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [code, snapshot]);
 
   async function handleSelectColour(colour: PlayerColour) {
     try {
@@ -103,6 +132,54 @@ export default function RoomPage() {
       setSnapshot(res.snapshot);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update ready state.");
+    }
+  }
+
+  async function handleStartGame(houseCount: number) {
+    try {
+      setError(null);
+      setBusy(true);
+      const payload = await startGameApi(code, houseCount);
+      setSnapshot(payload.room);
+      setGamePayload(payload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start game.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRoll() {
+    if (!gamePayload) return;
+    try {
+      setError(null);
+      setBusy(true);
+      const payload = await rollDiceApi(code, gamePayload.version);
+      setSnapshot(payload.room);
+      setGamePayload(payload);
+      const rolled = extractLastDie(payload.events);
+      if (rolled !== null) {
+        setLastDie(rolled);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Roll failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMove(move: Move) {
+    if (!gamePayload) return;
+    try {
+      setError(null);
+      setBusy(true);
+      const payload = await moveTokenApi(code, gamePayload.version, move);
+      setSnapshot(payload.room);
+      setGamePayload(payload);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Move failed.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -142,22 +219,36 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 py-8">
+    <main className="mx-auto min-h-screen max-w-6xl px-4 py-6">
+      <div className="mb-3 flex justify-end text-xs text-white/60">
+        <span>{connected ? "Live connected" : "Reconnecting…"}</span>
+      </div>
+
       {snapshot.status === "lobby" ? (
         <Lobby
           snapshot={snapshot}
           onSelectColour={handleSelectColour}
           onToggleReady={handleToggleReady}
+          onStartGame={handleStartGame}
           onLeave={handleLeave}
           error={error}
         />
+      ) : snapshot.status === "finished" ? (
+        <Results room={snapshot} onLeave={handleLeave} />
+      ) : gamePayload ? (
+        <Board
+          room={snapshot}
+          state={gamePayload.state}
+          lastDie={lastDie}
+          deadlineAt={gamePayload.deadlineAt}
+          busy={busy}
+          error={error}
+          onRoll={handleRoll}
+          onMove={handleMove}
+          onLeave={handleLeave}
+        />
       ) : (
-        <div className="mx-auto max-w-xl rounded-2xl border border-white/15 bg-black/25 p-6 text-center">
-          <h1 className="text-2xl font-bold">Room {snapshot.inviteCode}</h1>
-          <p className="mt-2 text-white/80">
-            Game status: {snapshot.status}. Board UI will be wired in Phase 4.
-          </p>
-        </div>
+        <p className="text-center text-white/80">Loading game board…</p>
       )}
     </main>
   );
