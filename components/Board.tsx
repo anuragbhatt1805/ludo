@@ -22,6 +22,7 @@ import { Die } from "./Die";
 import { PlayerSymbol } from "./PlayerSymbol";
 import { Timer } from "./Timer";
 import { Token } from "./Token";
+import { BoardEffects } from "./animations/BoardEffects";
 
 interface BoardProps {
   room: RoomSnapshot;
@@ -698,6 +699,9 @@ export function Board({
                 />
               );
             })}
+
+            {/* Non-blocking board event effects (hammer, cry, laugh, goal, win) */}
+            <BoardEffects geom={geom} state={state} events={latestEvents} />
           </svg>
         </div>
       </div>

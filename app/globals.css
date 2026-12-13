@@ -132,13 +132,81 @@ body {
   animation: die-land 0.22s ease-out;
 }
 
+@keyframes board-hammer {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fx-from-x), var(--fx-from-y)) rotate(-35deg) scale(0.9);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(var(--fx-to-x), var(--fx-to-y)) rotate(-55deg) scale(1.25);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(var(--fx-to-x), var(--fx-to-y)) rotate(20deg) scale(1.35);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(var(--fx-to-x), var(--fx-to-y)) rotate(-12deg) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fx-to-x), var(--fx-to-y)) rotate(0deg) scale(0.85);
+  }
+}
+
+@keyframes board-float {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.18);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.9);
+  }
+}
+
+@keyframes board-shockwave {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.animate-board-hammer {
+  animation: board-hammer 1s ease-in-out forwards;
+}
+
+.animate-board-float {
+  animation: board-float 1s ease-out forwards;
+}
+
+.animate-board-shockwave {
+  animation: board-shockwave 0.85s ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ludo-pop,
   .animate-ludo-slide,
   .animate-ludo-shake,
   .animate-ludo-glow,
   .animate-die-roll,
-  .animate-die-land {
+  .animate-die-land,
+  .animate-board-hammer,
+  .animate-board-float,
+  .animate-board-shockwave {
     animation: none !important;
   }
 
