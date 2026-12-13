@@ -81,6 +81,7 @@ export function Board({
     new Map(),
   );
   const timeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const boardScrollRef = useRef<HTMLDivElement | null>(null);
   const optimisticKeysRef = useRef<Set<string>>(new Set());
   const prevTokensRef = useRef<Record<string, TokenTuple>>(
     cloneState(state).tokens,
@@ -106,6 +107,16 @@ export function Board({
     timeoutsRef.current.clear();
     setAnimOverrides({});
   }, []);
+
+  useEffect(() => {
+    const el = boardScrollRef.current;
+    if (!el) return;
+    const rafId = requestAnimationFrame(() => {
+      el.scrollLeft = Math.max(0, (el.scrollWidth - el.clientWidth) / 2);
+      el.scrollTop = Math.max(0, (el.scrollHeight - el.clientHeight) / 2);
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [zoom]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -423,9 +434,9 @@ export function Board({
   const isRolling = busy && state.phase === "rolling" && isMyTurn;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 lg:flex-row lg:items-start">
-      {/* SVG Board with zoom & pan support for 5-8 houses on mobile */}
-      <div className="w-full flex-1 rounded-2xl border border-white/15 bg-black/25 p-3 shadow-2xl">
+    <div className="mx-auto flex w-full flex-col gap-4 lg:flex-row lg:items-center">
+      {/* SVG Board with zoom & centered pan support */}
+      <div className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-black/25 p-3 shadow-2xl">
         <div className="mb-2 flex items-center justify-between text-xs text-white/75">
           <span>{state.houseCount}-House Board</span>
           <div className="flex items-center gap-1" role="group" aria-label="Board zoom">
@@ -446,11 +457,27 @@ export function Board({
             ))}
           </div>
         </div>
-        <div className="overflow-auto rounded-xl">
+        <div
+          ref={boardScrollRef}
+          className="max-h-[82vh] w-full overflow-auto rounded-xl"
+        >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
-            style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? "640px" : "none" }}
-            className="mx-auto block h-auto select-none"
+            style={
+              zoom === 1
+                ? {
+                    width: "min(100%, 78vh)",
+                    maxWidth: "860px",
+                    aspectRatio: "1 / 1",
+                  }
+                : {
+                    width: `${zoom * 100}%`,
+                    minWidth: `${zoom * 640}px`,
+                    maxWidth: "none",
+                    aspectRatio: "1 / 1",
+                  }
+            }
+            className={`${zoom === 1 ? "mx-auto" : ""} block h-auto select-none`}
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
           >
