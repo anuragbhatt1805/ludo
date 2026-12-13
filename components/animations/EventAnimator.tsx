@@ -1,102 +1,239 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PlayerSymbol } from "@/components/PlayerSymbol";
+import type { PlayerColour } from "@/lib/game/constants";
 import type { GameEvent } from "@/lib/game/types";
+import type { LobbyPlayerView } from "@/lib/server/repo";
 
-export type AnimatedEventKind =
-  | "leave_ghar"
-  | "capture"
-  | "enter_column"
-  | "goal"
-  | "win";
-
-const ANIMATION_VARIANTS: Record<
-  AnimatedEventKind,
-  readonly { label: string; styleClass: string }[]
-> = {
-  leave_ghar: [
-    { label: "Token deployed!", styleClass: "animate-ludo-pop" },
-    { label: "Out of Ghar!", styleClass: "animate-ludo-slide" },
-    { label: "Onto the Start Square!", styleClass: "animate-ludo-glow" },
-  ],
-  capture: [
-    { label: "Captured!", styleClass: "animate-ludo-shake" },
-    { label: "Sent back to Ghar!", styleClass: "animate-ludo-pop" },
-    { label: "Direct hit!", styleClass: "animate-ludo-glow" },
-  ],
-  enter_column: [
-    { label: "Home stretch!", styleClass: "animate-ludo-slide" },
-    { label: "Safe Column reached!", styleClass: "animate-ludo-glow" },
-  ],
-  goal: [
-    { label: "Goal reached!", styleClass: "animate-ludo-pop" },
-    { label: "Safe in Goal!", styleClass: "animate-ludo-glow" },
-    { label: "Home sweet Goal!", styleClass: "animate-ludo-slide" },
-  ],
-  win: [
-    { label: "Victory!", styleClass: "animate-ludo-pop" },
-    { label: "Champion crowned!", styleClass: "animate-ludo-glow" },
-    { label: "Match complete!", styleClass: "animate-ludo-slide" },
-  ],
-};
+interface ToastTemplate {
+  text: string;
+  styleClass: string;
+  tone: "normal" | "danger" | "gold" | "info";
+}
 
 interface ActiveToast {
   id: number;
-  kind: AnimatedEventKind;
-  label: string;
+  text: string;
+  colour: PlayerColour | null;
   styleClass: string;
+  tone: ToastTemplate["tone"];
+}
+
+function seatPlayer(
+  players: LobbyPlayerView[],
+  seat: number,
+): LobbyPlayerView | undefined {
+  return players.find((p) => p.seat === seat);
+}
+
+function pickVariant(variants: readonly ToastTemplate[], seed: number): ToastTemplate {
+  return variants[seed % variants.length]!;
+}
+
+export function buildToastForEvent(
+  ev: GameEvent,
+  players: LobbyPlayerView[],
+  seed = 0,
+): { text: string; colour: PlayerColour | null; styleClass: string; tone: ToastTemplate["tone"] } | null {
+  const nameOf = (seat: number) =>
+    seatPlayer(players, seat)?.displayName ?? `Player ${seat + 1}`;
+  const colourOf = (seat: number): PlayerColour | null =>
+    seatPlayer(players, seat)?.colour ?? null;
+
+  switch (ev.type) {
+    case "starting_roll": {
+      const name = nameOf(ev.winnerSeat);
+      return {
+        text: `${name} won the opening roll and starts!`,
+        colour: colourOf(ev.winnerSeat),
+        styleClass: "animate-ludo-pop",
+        tone: "gold",
+      };
+    }
+    case "roll": {
+      if (ev.die !== 6) return null;
+      return {
+        text: `${nameOf(ev.seat)} rolled a 6 — roll again!`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-pop",
+        tone: "info",
+      };
+    }
+    case "three_sixes": {
+      const name = nameOf(ev.seat);
+      return {
+        text: ev.keptPending
+          ? `${name} rolled three 6s — using kept numbers only`
+          : `${name} rolled three 6s — turn forfeited!`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-shake",
+        tone: "danger",
+      };
+    }
+    case "leave_ghar": {
+      const name = nameOf(ev.seat);
+      const chosen = pickVariant(
+        [
+          { text: `${name} deployed a token out of Ghar!`, styleClass: "animate-ludo-pop", tone: "normal" },
+          { text: `${name} entered the Start Square!`, styleClass: "animate-ludo-slide", tone: "normal" },
+          { text: `Out of Ghar — ${name} joins the track!`, styleClass: "animate-ludo-glow", tone: "normal" },
+        ],
+        seed,
+      );
+      return { ...chosen, colour: colourOf(ev.seat) };
+    }
+    case "capture": {
+      const attacker = nameOf(ev.seat);
+      const victims = ev.victims.map((v) => nameOf(v.seat)).join(", ");
+      const chosen = pickVariant(
+        [
+          { text: `${attacker} captured ${victims} back to Ghar!`, styleClass: "animate-ludo-shake", tone: "danger" },
+          { text: `Direct hit! ${attacker} sent ${victims} home!`, styleClass: "animate-ludo-pop", tone: "danger" },
+          { text: `${attacker} knocked ${victims} off the track!`, styleClass: "animate-ludo-glow", tone: "danger" },
+        ],
+        seed,
+      );
+      return { ...chosen, colour: colourOf(ev.seat) };
+    }
+    case "enter_column": {
+      const name = nameOf(ev.seat);
+      const chosen = pickVariant(
+        [
+          { text: `${name} reached their Safe Column!`, styleClass: "animate-ludo-slide", tone: "info" },
+          { text: `Home stretch! ${name} entered Safe Column`, styleClass: "animate-ludo-glow", tone: "info" },
+        ],
+        seed,
+      );
+      return { ...chosen, colour: colourOf(ev.seat) };
+    }
+    case "goal": {
+      const name = nameOf(ev.seat);
+      const count = ev.tokenIds.length > 1 ? `${ev.tokenIds.length} tokens` : "a token";
+      const chosen = pickVariant(
+        [
+          { text: `${name} landed ${count} in the Goal!`, styleClass: "animate-ludo-pop", tone: "gold" },
+          { text: `Goal scored! ${name} got ${count} home!`, styleClass: "animate-ludo-glow", tone: "gold" },
+          { text: `Safe in Goal for ${name}!`, styleClass: "animate-ludo-slide", tone: "gold" },
+        ],
+        seed,
+      );
+      return { ...chosen, colour: colourOf(ev.seat) };
+    }
+    case "bonus_roll": {
+      const reasonText = ev.reason === "capture" ? "capture" : "goal";
+      return {
+        text: `Bonus roll for ${nameOf(ev.seat)} (${reasonText})!`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-glow",
+        tone: "info",
+      };
+    }
+    case "player_finished": {
+      return {
+        text: `${nameOf(ev.seat)} finished in #${ev.rank} place!`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-pop",
+        tone: "gold",
+      };
+    }
+    case "timeout": {
+      return {
+        text: `${nameOf(ev.seat)} timed out (${ev.missCount}/5 misses)`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-shake",
+        tone: "danger",
+      };
+    }
+    case "player_removed": {
+      return {
+        text: `${nameOf(ev.seat)} was removed after 5 misses`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-shake",
+        tone: "danger",
+      };
+    }
+    case "turn_ended": {
+      if (ev.reason !== "no_moves") return null;
+      return {
+        text: `No legal moves — ${nameOf(ev.seat)}'s turn passes`,
+        colour: colourOf(ev.seat),
+        styleClass: "animate-ludo-slide",
+        tone: "normal",
+      };
+    }
+    case "win": {
+      const name = nameOf(ev.seat);
+      const chosen = pickVariant(
+        [
+          { text: `${name} wins the match!`, styleClass: "animate-ludo-pop", tone: "gold" },
+          { text: `Champion crowned: ${name}!`, styleClass: "animate-ludo-glow", tone: "gold" },
+          { text: `Victory! ${name} takes 1st place!`, styleClass: "animate-ludo-slide", tone: "gold" },
+        ],
+        seed,
+      );
+      return { ...chosen, colour: colourOf(ev.seat) };
+    }
+    default:
+      return null;
+  }
 }
 
 interface EventAnimatorProps {
   events: GameEvent[];
+  players: LobbyPlayerView[];
 }
 
-export function EventAnimator({ events }: EventAnimatorProps) {
+const TONE_CLASSES: Record<ToastTemplate["tone"], string> = {
+  normal: "border-white/30 bg-[#a4161a]/95 text-white",
+  info: "border-sky-300/45 bg-slate-900/95 text-sky-100",
+  danger: "border-red-300/50 bg-red-950/95 text-red-100",
+  gold: "border-amber-300/60 bg-amber-950/95 text-amber-100",
+};
+
+export function EventAnimator({ events, players }: EventAnimatorProps) {
   const [toasts, setToasts] = useState<ActiveToast[]>([]);
 
   useEffect(() => {
-    const animatedTypes = new Set<AnimatedEventKind>([
-      "leave_ghar",
-      "capture",
-      "enter_column",
-      "goal",
-      "win",
-    ]);
-
-    const matching = events.filter((e): e is GameEvent & { type: AnimatedEventKind } =>
-      animatedTypes.has(e.type as AnimatedEventKind),
-    );
-    if (matching.length === 0) return;
+    if (events.length === 0) return;
 
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const created: ActiveToast[] = matching.map((ev, idx) => {
-      const variants = ANIMATION_VARIANTS[ev.type];
-      const chosen = variants[Math.floor(Math.random() * variants.length)]!;
-      return {
-        id: Date.now() + idx,
-        kind: ev.type,
-        label: chosen.label,
-        styleClass: reducedMotion ? "" : chosen.styleClass,
-      };
+    const created: ActiveToast[] = [];
+    events.forEach((ev, idx) => {
+      const built = buildToastForEvent(
+        ev,
+        players,
+        Math.floor(Math.random() * 12) + idx,
+      );
+      if (!built) return;
+      created.push({
+        id: Date.now() + idx * 17 + Math.floor(Math.random() * 10),
+        text: built.text,
+        colour: built.colour,
+        styleClass: reducedMotion ? "" : built.styleClass,
+        tone: built.tone,
+      });
     });
 
+    if (created.length === 0) return;
+
     const addTimer = setTimeout(() => {
-      setToasts((prev) => [...prev.slice(-2), ...created]);
+      setToasts((prev) => [...prev, ...created].slice(-3));
     }, 0);
 
     const removeTimer = setTimeout(() => {
       const ids = new Set(created.map((c) => c.id));
       setToasts((prev) => prev.filter((t) => !ids.has(t.id)));
-    }, 1000);
+    }, 1600);
 
     return () => {
       clearTimeout(addTimer);
       clearTimeout(removeTimer);
     };
-  }, [events]);
+  }, [events, players]);
 
   if (toasts.length === 0) {
     return null;
@@ -110,9 +247,10 @@ export function EventAnimator({ events }: EventAnimatorProps) {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`rounded-full border border-white/30 bg-[#a4161a]/95 px-4 py-1.5 text-sm font-bold text-white shadow-lg ${t.styleClass}`}
+          className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-semibold shadow-lg ${TONE_CLASSES[t.tone]} ${t.styleClass}`}
         >
-          {t.label}
+          {t.colour && <PlayerSymbol colour={t.colour} size={16} />}
+          <span>{t.text}</span>
         </div>
       ))}
     </div>

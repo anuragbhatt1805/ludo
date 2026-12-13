@@ -224,7 +224,10 @@ export default function RoomPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-6">
-      <EventAnimator events={gamePayload?.events ?? []} />
+      <EventAnimator
+        events={gamePayload?.events ?? []}
+        players={snapshot.players}
+      />
       <div className="mb-3 flex justify-end text-xs text-white/60">
         <span>{connected ? "Live connected" : "Reconnecting…"}</span>
       </div>
