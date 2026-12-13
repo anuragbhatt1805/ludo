@@ -4,6 +4,7 @@ import { requireVerifiedUser, verifySeatToken } from "@/lib/server/auth";
 import { jsonError } from "@/lib/server/errors";
 import { processExpiredRoom } from "@/lib/server/expiry";
 import { getGamePayload } from "@/lib/server/game-service";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { getRoomSnapshot, requireRoomMember, type RoomRow } from "@/lib/server/repo";
 import { createAdminSupabaseClient } from "@/lib/server/supabase";
 
@@ -55,6 +56,7 @@ export async function GET(
   try {
     const { code } = await context.params;
     const user = await requireVerifiedUser();
+    await enforceRateLimit("stream", user.id);
     const seatToken = request.headers.get("x-seat-token");
     const { room, player } = await requireRoomMember(code, user.id, seatToken);
 

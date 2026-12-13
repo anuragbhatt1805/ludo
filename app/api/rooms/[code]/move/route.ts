@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireVerifiedUser } from "@/lib/server/auth";
 import { jsonError } from "@/lib/server/errors";
 import { performMoveAction } from "@/lib/server/game-service";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireRoomMember } from "@/lib/server/repo";
 import { assertSameOrigin, moveActionSchema, parseJsonBody } from "@/lib/server/validation";
 
@@ -15,6 +16,7 @@ export async function POST(
     const user = await requireVerifiedUser();
     const seatToken = request.headers.get("x-seat-token");
     const { room, player } = await requireRoomMember(code, user.id, seatToken);
+    await enforceRateLimit("action", `${room.id}:${player.seat}`);
     const body = await parseJsonBody(request, moveActionSchema);
     const payload = await performMoveAction(
       room,
