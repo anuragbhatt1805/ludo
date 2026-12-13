@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Board } from "@/components/Board";
 import { Lobby } from "@/components/Lobby";
 import { Results } from "@/components/Results";
+import { EventAnimator } from "@/components/animations/EventAnimator";
 import {
   ClientApiError,
   getRoomApi,
@@ -220,6 +221,7 @@ export default function RoomPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-4 py-6">
+      <EventAnimator events={gamePayload?.events ?? []} />
       <div className="mb-3 flex justify-end text-xs text-white/60">
         <span>{connected ? "Live connected" : "Reconnecting…"}</span>
       </div>
@@ -241,6 +243,7 @@ export default function RoomPage() {
           state={gamePayload.state}
           lastDie={lastDie}
           deadlineAt={gamePayload.deadlineAt}
+          serverTime={gamePayload.serverTime}
           busy={busy}
           error={error}
           onRoll={handleRoll}
