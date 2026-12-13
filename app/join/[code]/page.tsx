@@ -1,4 +1,4 @@
-import { AuthGate } from "@/components/AuthGate";
+import { JoinFlow } from "@/components/JoinFlow";
 
 interface JoinPageProps {
   params: Promise<{ code: string }>;
@@ -19,10 +19,7 @@ export default async function JoinRoomPage({
       <p className="mb-6 text-sm text-white/75">
         Choose your display name and sign in to enter the lobby.
       </p>
-      <AuthGate
-        nextPath={`/room/${encodeURIComponent(normalizedCode)}`}
-        initialError={authError ?? null}
-      />
+      <JoinFlow code={normalizedCode} initialError={authError ?? null} />
     </main>
   );
 }
