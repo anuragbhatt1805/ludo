@@ -13,6 +13,13 @@ describe("SVG Board Geometry (4 to 8 houses)", () => {
       expect(geom.trackCells).toHaveLength(13 * n);
       expect(geom.columnCells).toHaveLength(5 * n);
       expect(geom.ghars).toHaveLength(n);
+      expect(geom.goalWedges).toHaveLength(n);
+      for (const pt of geom.boardOutline) {
+        expect(pt.x).toBeGreaterThan(0);
+        expect(pt.x).toBeLessThan(geom.viewBoxSize);
+        expect(pt.y).toBeGreaterThan(0);
+        expect(pt.y).toBeLessThan(geom.viewBoxSize);
+      }
       const safeCount = geom.trackCells.filter((c) => c.isSafe).length;
       expect(safeCount).toBe(2 * n);
 

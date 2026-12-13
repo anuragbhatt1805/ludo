@@ -8,7 +8,7 @@ import {
   legalMoves,
   resolveCaptures,
 } from "@/lib/game";
-import { COLOUR_META, type PlayerColour } from "@/lib/game/constants";
+import { COLOUR_META, PLAYER_COLOURS, type PlayerColour } from "@/lib/game/constants";
 import {
   buildBoardGeometry,
   getCaptureBacktrackPath,
@@ -17,7 +17,7 @@ import {
   type Point,
 } from "@/lib/game/svg-board";
 import type { GameEvent, GameState, Move, TokenTuple } from "@/lib/game/types";
-import type { RoomSnapshot } from "@/lib/server/repo";
+import type { LobbyPlayerView, RoomSnapshot } from "@/lib/server/repo";
 import { Die } from "./Die";
 import { PlayerSymbol } from "./PlayerSymbol";
 import { Timer } from "./Timer";
@@ -250,13 +250,29 @@ export function Board({
     pairMove: Move;
   } | null>(null);
 
-  const houseColours = useMemo(() => {
-    const map = new Map<number, PlayerColour>();
+  const houseDetails = useMemo(() => {
+    const occupiedColours = new Set<PlayerColour>();
+    const byHouse = new Map<
+      number,
+      { colour: PlayerColour; player: LobbyPlayerView | null }
+    >();
+
     for (const p of room.players) {
       const h = getHouseIndex(state, p.seat);
-      map.set(h, p.colour);
+      occupiedColours.add(p.colour);
+      byHouse.set(h, { colour: p.colour, player: p });
     }
-    return map;
+
+    const fallbackPool = PLAYER_COLOURS.filter((c) => !occupiedColours.has(c));
+    let poolIdx = 0;
+    for (let h = 0; h < state.houseCount; h += 1) {
+      if (!byHouse.has(h)) {
+        const colour = fallbackPool[poolIdx % fallbackPool.length] ?? PLAYER_COLOURS[h % PLAYER_COLOURS.length]!;
+        poolIdx += 1;
+        byHouse.set(h, { colour, player: null });
+      }
+    }
+    return byHouse;
   }, [room.players, state]);
 
   const tokenPositions = useMemo(() => {
@@ -437,71 +453,147 @@ export function Board({
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
           >
-            {/* Center Goal */}
-            <circle
-              cx={geom.center.x}
-              cy={geom.center.y}
-              r={state.houseCount <= 4 ? 64 : 80}
-              fill="#2b070e"
-              stroke="#ffffff"
-              strokeOpacity={0.35}
-              strokeWidth={3}
+            {/* Interlocking board outer backing */}
+            <polygon
+              points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
+              fill="#3d0912"
+              stroke="#1e0409"
+              strokeWidth={6}
+              strokeLinejoin="round"
             />
-            <text
-              x={geom.center.x}
-              y={geom.center.y + 6}
-              textAnchor="middle"
-              fill="#ffffff"
-              fontSize="20"
-              fontWeight="700"
-              opacity={0.75}
-            >
-              GOAL
-            </text>
 
-            {/* Ghar boxes */}
+            {/* Ghar corner/wedge bases */}
             {geom.ghars.map((ghar) => {
-              const colour = houseColours.get(ghar.houseIndex);
-              const hex = colour ? COLOUR_META[colour].hex : "#4b5563";
-              const boxSize = state.houseCount <= 4 ? 132 : state.houseCount <= 6 ? 94 : 72;
+              const info = houseDetails.get(ghar.houseIndex);
+              const hex = info ? COLOUR_META[info.colour].hex : "#475569";
+              const occupied = Boolean(info?.player);
+              const isActiveTurn =
+                occupied &&
+                info?.player?.seat === state.turnSeat &&
+                state.phase !== "finished";
+              const outerPts = ghar.outerPolygon
+                .map((p) => `${p.x},${p.y}`)
+                .join(" ");
+              const innerPts = ghar.innerPolygon
+                .map((p) => `${p.x},${p.y}`)
+                .join(" ");
+
               return (
                 <g key={`ghar-${ghar.houseIndex}`}>
-                  <rect
-                    x={ghar.center.x - boxSize / 2}
-                    y={ghar.center.y - boxSize / 2}
-                    width={boxSize}
-                    height={boxSize}
-                    rx={16}
+                  <polygon
+                    points={outerPts}
                     fill={hex}
-                    fillOpacity={0.22}
-                    stroke={hex}
-                    strokeWidth={2.5}
+                    fillOpacity={occupied ? 0.96 : 0.42}
+                    stroke="#1e293b"
+                    strokeWidth={2}
+                    strokeLinejoin="round"
+                  />
+                  <polygon
+                    points={innerPts}
+                    fill="#faf8f5"
+                    fillOpacity={occupied ? 0.98 : 0.72}
+                    stroke="#1e293b"
+                    strokeWidth={1.6}
+                    strokeLinejoin="round"
                   />
                   {ghar.slots.map((slot, idx) => (
                     <circle
                       key={idx}
                       cx={slot.x}
                       cy={slot.y}
-                      r={tokenRadius + 2}
-                      fill="#1f0509"
+                      r={tokenRadius + 3}
+                      fill={hex}
+                      fillOpacity={occupied ? 0.25 : 0.15}
                       stroke={hex}
-                      strokeOpacity={0.7}
-                      strokeWidth={1.5}
+                      strokeWidth={2}
                     />
                   ))}
+
+                  {/* Player nameplate along outer Ghar edge */}
+                  {info?.player && (
+                    <g
+                      transform={`translate(${ghar.nameplatePos.x}, ${ghar.nameplatePos.y}) rotate(${ghar.nameplateAngleDeg})`}
+                    >
+                      <rect
+                        x={-ghar.nameplateWidth / 2}
+                        y={-13}
+                        width={ghar.nameplateWidth}
+                        height={26}
+                        rx={8}
+                        fill={hex}
+                        stroke={isActiveTurn ? "#fbbf24" : "#1e293b"}
+                        strokeWidth={isActiveTurn ? 3 : 1.5}
+                      />
+                      <text
+                        x={0}
+                        y={5}
+                        textAnchor="middle"
+                        fill="#ffffff"
+                        fontSize="13"
+                        fontWeight="700"
+                      >
+                        {info.player.displayName.slice(0, 14)}
+                      </text>
+                    </g>
+                  )}
                 </g>
               );
             })}
 
+            {/* Center Goal wedges meeting at center */}
+            {geom.goalWedges.map((wedge) => {
+              const info = houseDetails.get(wedge.houseIndex);
+              const hex = info ? COLOUR_META[info.colour].hex : "#475569";
+              const occupied = Boolean(info?.player);
+              return (
+                <polygon
+                  key={`goal-${wedge.houseIndex}`}
+                  points={wedge.polygon.map((p) => `${p.x},${p.y}`).join(" ")}
+                  fill={hex}
+                  fillOpacity={occupied ? 0.95 : 0.45}
+                  stroke="#1e293b"
+                  strokeWidth={1.8}
+                  strokeLinejoin="round"
+                />
+              );
+            })}
+
+            {/* Center Goal emblem */}
+            <circle
+              cx={geom.center.x}
+              cy={geom.center.y}
+              r={state.houseCount <= 4 ? 22 : 24}
+              fill="#3d0912"
+              stroke="#ffffff"
+              strokeWidth={2}
+            />
+            <text
+              x={geom.center.x}
+              y={geom.center.y + 4}
+              textAnchor="middle"
+              fill="#ffffff"
+              fontSize="10"
+              fontWeight="800"
+              letterSpacing="0.5"
+            >
+              GOAL
+            </text>
+
             {/* Shared track cells */}
             {geom.trackCells.map((cell) => {
-              const startColour =
-                cell.startHouse !== null ? houseColours.get(cell.startHouse) : undefined;
-              const fillHex = startColour
-                ? COLOUR_META[startColour].hex
-                : cell.isSafe
-                  ? "#52222c"
-                  : "#2d0b12";
+              const startInfo =
+                cell.startHouse !== null
+                  ? houseDetails.get(cell.startHouse)
+                  : undefined;
+              const arrowInfo =
+                cell.arrowHouse !== null
+                  ? houseDetails.get(cell.arrowHouse)
+                  : undefined;
+              const fillHex = startInfo
+                ? COLOUR_META[startInfo.colour].hex
+                : "#faf8f5";
+              const startOccupied = Boolean(startInfo?.player);
+
               return (
                 <g
                   key={`track-${cell.square}`}
@@ -512,23 +604,44 @@ export function Board({
                     y={-cell.size / 2}
                     width={cell.size}
                     height={cell.size}
-                    rx={4}
                     fill={fillHex}
-                    fillOpacity={startColour ? 0.55 : 0.9}
-                    stroke="#ffffff"
-                    strokeOpacity={0.35}
-                    strokeWidth={1.2}
+                    fillOpacity={startInfo && !startOccupied ? 0.5 : 1}
+                    stroke="#334155"
+                    strokeWidth={1.3}
                   />
-                  {cell.isSafe && (
+                  {cell.startHouse !== null && (
                     <text
                       x="0"
-                      y="4"
+                      y={cell.size * 0.16}
                       textAnchor="middle"
                       fill="#ffffff"
-                      fontSize={cell.size * 0.4}
-                      opacity={0.75}
+                      fontSize={cell.size * 0.48}
+                      fontWeight="bold"
                     >
-                      ★
+                      ↓
+                    </text>
+                  )}
+                  {cell.startHouse === null && cell.isSafe && (
+                    <text
+                      x="0"
+                      y={cell.size * 0.18}
+                      textAnchor="middle"
+                      fill="#475569"
+                      fontSize={cell.size * 0.52}
+                    >
+                      ☆
+                    </text>
+                  )}
+                  {arrowInfo && (
+                    <text
+                      x="0"
+                      y={cell.size * 0.18}
+                      textAnchor="middle"
+                      fill={COLOUR_META[arrowInfo.colour].hex}
+                      fontSize={cell.size * 0.52}
+                      fontWeight="bold"
+                    >
+                      ↓
                     </text>
                   )}
                 </g>
@@ -537,8 +650,9 @@ export function Board({
 
             {/* Goal / Safe Columns */}
             {geom.columnCells.map((cell) => {
-              const colour = houseColours.get(cell.houseIndex);
-              const hex = colour ? COLOUR_META[colour].hex : "#6b7280";
+              const info = houseDetails.get(cell.houseIndex);
+              const hex = info ? COLOUR_META[info.colour].hex : "#64748b";
+              const occupied = Boolean(info?.player);
               return (
                 <g
                   key={`col-${cell.houseIndex}-${cell.step}`}
@@ -549,12 +663,10 @@ export function Board({
                     y={-cell.size / 2}
                     width={cell.size}
                     height={cell.size}
-                    rx={4}
                     fill={hex}
-                    fillOpacity={0.45}
-                    stroke="#ffffff"
-                    strokeOpacity={0.45}
-                    strokeWidth={1.2}
+                    fillOpacity={occupied ? 0.92 : 0.42}
+                    stroke="#334155"
+                    strokeWidth={1.3}
                   />
                 </g>
               );
