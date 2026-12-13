@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import type { GameEvent } from "@/lib/game";
-import { requireVerifiedUser } from "@/lib/server/auth";
+import { requireVerifiedUser, verifySeatToken } from "@/lib/server/auth";
 import { jsonError } from "@/lib/server/errors";
+import { processExpiredRoom } from "@/lib/server/expiry";
 import { getGamePayload } from "@/lib/server/game-service";
 import { getRoomSnapshot, requireRoomMember, type RoomRow } from "@/lib/server/repo";
 import { createAdminSupabaseClient } from "@/lib/server/supabase";
@@ -113,15 +114,19 @@ export async function GET(
             await sleep(POLL_INTERVAL_MS, request.signal);
             if (request.signal.aborted) break;
 
-            // Ensure this stream is still the active stream for this seat (S8)
+            // Ensure this stream is still the active stream and token for this seat (S8)
             const { data: currentSeat } = await admin
               .from("room_players")
-              .select("stream_id, state")
+              .select("stream_id, seat_token_hash, state")
               .eq("room_id", room.id)
               .eq("user_id", user.id)
               .maybeSingle();
 
-            if (!currentSeat || currentSeat.stream_id !== streamId) {
+            if (
+              !currentSeat ||
+              currentSeat.stream_id !== streamId ||
+              !verifySeatToken(seatToken, currentSeat.seat_token_hash)
+            ) {
               break;
             }
 
@@ -155,6 +160,8 @@ export async function GET(
                 );
               }
             } else {
+              await processExpiredRoom(room.id);
+
               const { data: gs } = await admin
                 .from("game_states")
                 .select("version")

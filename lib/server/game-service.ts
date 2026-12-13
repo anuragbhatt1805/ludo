@@ -12,6 +12,8 @@ import {
   RuleError,
 } from "@/lib/game";
 import { ApiError } from "./errors";
+import { processExpiredRoom } from "./expiry";
+import { computeFinalRanks } from "./ranks";
 import {
   bumpLobbyVersion,
   getRoomSnapshot,
@@ -67,40 +69,6 @@ function runOpeningRollOff(seats: number[]): {
   }
 
   return { winnerSeat: contenders[0]!, rolls };
-}
-
-export function computeFinalRanks(
-  players: RoomPlayerRow[],
-  state: GameState,
-): { user_id: string; miss_count: number; state: string; rank: number }[] {
-  const seatToPlayer = new Map(players.map((p) => [p.seat, p]));
-  const total = players.length;
-  const updates: { user_id: string; miss_count: number; state: string; rank: number }[] = [];
-
-  state.finishOrder.forEach((seat, idx) => {
-    const p = seatToPlayer.get(seat);
-    if (!p) return;
-    updates.push({
-      user_id: p.user_id,
-      miss_count: p.miss_count,
-      state: "finished",
-      rank: idx + 1,
-    });
-  });
-
-  // First removed player ranks last (FR-18 / ludo-rules.md §12)
-  state.removedOrder.forEach((seat, idx) => {
-    const p = seatToPlayer.get(seat);
-    if (!p) return;
-    updates.push({
-      user_id: p.user_id,
-      miss_count: p.miss_count,
-      state: "removed",
-      rank: total - idx,
-    });
-  });
-
-  return updates;
 }
 
 export async function startRoomGame(
@@ -235,6 +203,8 @@ async function commitPlayerAction(
   if (player.state !== "active") {
     throw new ApiError(403, "VIEW_ONLY", "Removed or finished players cannot act.");
   }
+
+  await processExpiredRoom(room.id);
 
   const admin = createAdminSupabaseClient();
   const { data: stateRow, error: stateErr } = await admin
