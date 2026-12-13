@@ -8,6 +8,7 @@ import type { GameState, Move } from "@/lib/game/types";
 import type { RoomSnapshot } from "@/lib/server/repo";
 import { Die } from "./Die";
 import { PlayerSymbol } from "./PlayerSymbol";
+import { Timer } from "./Timer";
 import { Token } from "./Token";
 
 interface BoardProps {
@@ -15,6 +16,7 @@ interface BoardProps {
   state: GameState;
   lastDie: number | null;
   deadlineAt: string | null;
+  serverTime: string | null;
   busy: boolean;
   error: string | null;
   onRoll: () => Promise<void>;
@@ -27,12 +29,14 @@ export function Board({
   state,
   lastDie,
   deadlineAt,
+  serverTime,
   busy,
   error,
   onRoll,
   onMove,
   onLeave,
 }: BoardProps) {
+  const [zoom, setZoom] = useState<1 | 1.5 | 2>(1);
   const geom = useMemo(
     () => buildBoardGeometry(state.houseCount),
     [state.houseCount],
@@ -154,14 +158,36 @@ export function Board({
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 lg:flex-row lg:items-start">
-      {/* SVG Board */}
+      {/* SVG Board with zoom & pan support for 5-8 houses on mobile */}
       <div className="w-full flex-1 rounded-2xl border border-white/15 bg-black/25 p-3 shadow-2xl">
-        <svg
-          viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
-          className="mx-auto block h-auto w-full max-w-[640px] select-none"
-          role="img"
-          aria-label={`${state.houseCount}-house Ludo board`}
-        >
+        <div className="mb-2 flex items-center justify-between text-xs text-white/75">
+          <span>{state.houseCount}-House Board</span>
+          <div className="flex items-center gap-1" role="group" aria-label="Board zoom">
+            {([1, 1.5, 2] as const).map((z) => (
+              <button
+                key={z}
+                type="button"
+                onClick={() => setZoom(z)}
+                aria-pressed={zoom === z}
+                className={`rounded px-2 py-0.5 font-semibold ${
+                  zoom === z
+                    ? "bg-white text-[#5a0f1b]"
+                    : "bg-white/10 text-white hover:bg-white/20"
+                }`}
+              >
+                {z}x
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="overflow-auto rounded-xl">
+          <svg
+            viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
+            style={{ width: `${zoom * 100}%`, maxWidth: zoom === 1 ? "640px" : "none" }}
+            className="mx-auto block h-auto select-none"
+            role="img"
+            aria-label={`${state.houseCount}-house Ludo board`}
+          >
           {/* Center Goal */}
           <circle
             cx={geom.center.x}
@@ -305,7 +331,8 @@ export function Board({
               />
             );
           })}
-        </svg>
+          </svg>
+        </div>
       </div>
 
       {/* Side HUD */}
@@ -329,11 +356,14 @@ export function Board({
             </button>
           </div>
 
-          {deadlineAt && (
-            <p className="mt-2 text-xs text-white/70">
-              Turn deadline: {new Date(deadlineAt).toLocaleTimeString()}
-            </p>
-          )}
+          <div className="mt-3">
+            <Timer
+              key={deadlineAt ?? "no-deadline"}
+              deadlineAt={deadlineAt}
+              serverTime={serverTime}
+              activeLabel={activePlayer?.displayName ?? "current player"}
+            />
+          </div>
         </div>
 
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl">
@@ -433,6 +463,30 @@ export function Board({
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>
+              </div>
+            </div>
+          )}
+
+          {allLegalMoves.length > 0 && (
+            <div className="w-full space-y-1.5 border-t border-white/10 pt-2">
+              <p className="text-xs text-white/60">Keyboard move options:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {allLegalMoves.slice(0, 8).map((m, idx) => (
+                  <button
+                    key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setPairChoice(null);
+                      void onMove(m);
+                    }}
+                    className="rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
+                  >
+                    {m.mode === "pair"
+                      ? `Pair T${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
+                      : `T${m.tokenIds[0]! + 1} (${m.number})`}
+                  </button>
+                ))}
               </div>
             </div>
           )}
