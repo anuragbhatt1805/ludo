@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createRoomApi, joinRoomApi } from "@/lib/client/api";
 import { AuthGate } from "./AuthGate";
+import { MatchHistoryCard } from "./MatchHistoryCard";
 
 export function HomeFlow() {
   const router = useRouter();
@@ -103,6 +104,8 @@ export function HomeFlow() {
           </form>
         </div>
       )}
+
+      {authReady && <MatchHistoryCard isAnonymous={authReady.isAnonymous} />}
     </div>
   );
 }

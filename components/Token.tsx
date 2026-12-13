@@ -12,6 +12,7 @@ interface TokenProps {
   capturing?: boolean;
   label: string;
   onClick?: () => void;
+  onHoverChange?: (hovering: boolean) => void;
 }
 
 export function Token({
@@ -24,6 +25,7 @@ export function Token({
   capturing = false,
   label,
   onClick,
+  onHoverChange,
 }: TokenProps) {
   const meta = COLOUR_META[colour];
   const r = radius;
@@ -34,6 +36,10 @@ export function Token({
       tabIndex={onClick ? 0 : undefined}
       aria-label={label}
       onClick={onClick}
+      onMouseEnter={onHoverChange ? () => onHoverChange(true) : undefined}
+      onMouseLeave={onHoverChange ? () => onHoverChange(false) : undefined}
+      onFocus={onHoverChange ? () => onHoverChange(true) : undefined}
+      onBlur={onHoverChange ? () => onHoverChange(false) : undefined}
       onKeyDown={(e) => {
         if (onClick && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();

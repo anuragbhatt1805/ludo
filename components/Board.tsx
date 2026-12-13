@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GHAR_PROGRESS,
   cloneState,
+  computeMovePreview,
   findUnambiguousAutoMove,
   getHouseIndex,
   isGoal,
@@ -123,6 +124,8 @@ export function Board({
   const [guideOpen, setGuideOpen] = useState(false);
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [hoveredTokenId, setHoveredTokenId] = useState<number | null>(null);
+  const [hoveredExplicitMove, setHoveredExplicitMove] = useState<Move | null>(null);
   const [animOverrides, setAnimOverrides] = useState<
     Record<string, AnimOverride>
   >({});
@@ -450,6 +453,8 @@ export function Board({
   const triggerMove = useCallback(
     (chosen: Move) => {
       setPairChoice(null);
+      setHoveredTokenId(null);
+      setHoveredExplicitMove(null);
 
       const seat = state.turnSeat;
       const seatTuple = state.tokens[String(seat)];
@@ -578,6 +583,43 @@ export function Board({
   const tokenRadius = Math.round(geom.cellSize * 0.38);
   const isRolling = busy && state.phase === "rolling" && isMyTurn;
   const canRollDie = isMyTurn && state.phase === "rolling" && !busy;
+
+  const movePreviews = useMemo(() => {
+    if (!isMyTurn || busy || state.phase !== "moving") {
+      return [];
+    }
+
+    let candidates: Move[] = [];
+    if (hoveredExplicitMove) {
+      candidates = [hoveredExplicitMove];
+    } else if (pairChoice) {
+      candidates = [pairChoice.pairMove, pairChoice.singleMove];
+    } else if (hoveredTokenId !== null && selectedNumber !== null) {
+      const seen = new Set<string>();
+      for (const m of allLegalMoves) {
+        if (m.number !== selectedNumber || !m.tokenIds.includes(hoveredTokenId)) {
+          continue;
+        }
+        const key = `${m.mode}:${m.number}:${m.mode === "pair" ? "pair" : m.tokenIds[0]}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          candidates.push(m);
+        }
+      }
+    }
+
+    return candidates.map((m) => computeMovePreview(state, geom, m));
+  }, [
+    allLegalMoves,
+    busy,
+    geom,
+    hoveredExplicitMove,
+    hoveredTokenId,
+    isMyTurn,
+    pairChoice,
+    selectedNumber,
+    state,
+  ]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -922,9 +964,106 @@ export function Board({
                   capturing={Boolean(override?.capturing)}
                   label={`Seat ${t.seat} token ${t.tokenId + 1}`}
                   onClick={canClick ? () => handleTokenClick(t.seat, t.tokenId) : undefined}
+                  onHoverChange={
+                    canClick
+                      ? (hovering) => {
+                          setHoveredTokenId((prev) =>
+                            hovering ? t.tokenId : prev === t.tokenId ? null : prev,
+                          );
+                        }
+                      : undefined
+                  }
                 />
               );
             })}
+
+            {/* Destination square & capture indicator previews */}
+            {movePreviews.length > 0 && (
+              <g className="pointer-events-none" aria-hidden="true">
+                {movePreviews.map((preview, idx) => {
+                  const isCapture = preview.captureCount > 0;
+                  const isGoalTarget = preview.isGoalLanding;
+                  const ringColor = isCapture
+                    ? "#ef4444"
+                    : isGoalTarget
+                      ? "#facc15"
+                      : preview.move.mode === "pair"
+                        ? "#a5b4fc"
+                        : "#38bdf8";
+                  const badgeLabel = isCapture
+                    ? `⚔ ×${preview.captureCount}`
+                    : isGoalTarget
+                      ? "★ GOAL"
+                      : preview.move.mode === "pair"
+                        ? `Pair +${preview.steps}`
+                        : preview.steps === 0
+                          ? "Enter"
+                          : `+${preview.steps}`;
+                  const badgeWidth = isCapture ? 46 : isGoalTarget ? 54 : preview.move.mode === "pair" ? 56 : 42;
+
+                  return (
+                    <g key={`preview-${preview.move.mode}-${preview.toProgress}-${idx}`}>
+                      <line
+                        x1={preview.sourcePoint.x}
+                        y1={preview.sourcePoint.y}
+                        x2={preview.targetPoint.x}
+                        y2={preview.targetPoint.y}
+                        stroke={ringColor}
+                        strokeWidth={2.2}
+                        strokeOpacity={0.65}
+                        strokeDasharray="6 4"
+                      />
+                      <circle
+                        cx={preview.targetPoint.x}
+                        cy={preview.targetPoint.y}
+                        r={tokenRadius + 7}
+                        fill={ringColor}
+                        fillOpacity={isCapture ? 0.22 : 0.14}
+                        stroke={ringColor}
+                        strokeWidth={2.8}
+                        strokeDasharray={isCapture ? "5 3" : "6 3"}
+                      />
+                      {isCapture && (
+                        <circle
+                          cx={preview.targetPoint.x}
+                          cy={preview.targetPoint.y}
+                          r={tokenRadius + 12}
+                          fill="none"
+                          stroke="#facc15"
+                          strokeWidth={1.8}
+                          strokeOpacity={0.9}
+                        />
+                      )}
+                      <g
+                        transform={`translate(${preview.targetPoint.x}, ${preview.targetPoint.y - tokenRadius - 17})`}
+                      >
+                        <rect
+                          x={-badgeWidth / 2}
+                          y={-9}
+                          width={badgeWidth}
+                          height={18}
+                          rx={9}
+                          fill="#0f172a"
+                          fillOpacity={0.94}
+                          stroke={ringColor}
+                          strokeWidth={1.5}
+                        />
+                        <text
+                          x={0}
+                          y={3.5}
+                          textAnchor="middle"
+                          fill="#ffffff"
+                          fontSize="10"
+                          fontWeight="700"
+                        >
+                          {badgeLabel}
+                        </text>
+                      </g>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
             {/* Non-blocking board event effects (hammer, cry, laugh, goal, win) */}
             <BoardEffects geom={geom} state={state} events={latestEvents} />
@@ -1067,6 +1206,10 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.pairMove)}
+                  onMouseEnter={() => setHoveredExplicitMove(pairChoice.pairMove)}
+                  onMouseLeave={() => setHoveredExplicitMove(null)}
+                  onFocus={() => setHoveredExplicitMove(pairChoice.pairMove)}
+                  onBlur={() => setHoveredExplicitMove(null)}
                   className="flex-1 touch-manipulation rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-[#0f172a] sm:py-1.5"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
@@ -1075,6 +1218,10 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.singleMove)}
+                  onMouseEnter={() => setHoveredExplicitMove(pairChoice.singleMove)}
+                  onMouseLeave={() => setHoveredExplicitMove(null)}
+                  onFocus={() => setHoveredExplicitMove(pairChoice.singleMove)}
+                  onBlur={() => setHoveredExplicitMove(null)}
                   className="flex-1 touch-manipulation rounded-lg bg-[#4f46e5] px-2.5 py-2 text-xs font-semibold text-white sm:py-1.5"
                 >
                   Single (+{pairChoice.singleMove.number})
@@ -1093,6 +1240,10 @@ export function Board({
                     type="button"
                     disabled={busy}
                     onClick={() => triggerMove(m)}
+                    onMouseEnter={() => setHoveredExplicitMove(m)}
+                    onMouseLeave={() => setHoveredExplicitMove(null)}
+                    onFocus={() => setHoveredExplicitMove(m)}
+                    onBlur={() => setHoveredExplicitMove(null)}
                     className="touch-manipulation rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
                   >
                     {m.mode === "pair"
