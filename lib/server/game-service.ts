@@ -13,6 +13,7 @@ import {
 } from "@/lib/game";
 import { ApiError } from "./errors";
 import { verifySeatToken } from "./auth";
+import { rollDie } from "./dice";
 import { processExpiredRoom } from "./expiry";
 import { computeFinalRanks } from "./ranks";
 import { enforceRateLimit } from "./rate-limit";
@@ -60,7 +61,7 @@ function runOpeningRollOff(seats: number[]): {
     let best = 0;
     let tied: number[] = [];
     for (const seat of contenders) {
-      const die = crypto.randomInt(1, 7);
+      const die = rollDie();
       rolls[String(seat)]!.push(die);
       if (die > best) {
         best = die;
@@ -449,7 +450,7 @@ export async function executeRollByCode(
   actionId: string,
   expectedVersion: number,
 ): Promise<GamePayload> {
-  const die = crypto.randomInt(1, 7);
+  const die = rollDie();
   return executeActionByCode(
     code,
     userId,
@@ -490,7 +491,7 @@ export async function performRollAction(
   actionId: string,
   expectedVersion: number,
 ): Promise<GamePayload> {
-  const die = crypto.randomInt(1, 7);
+  const die = rollDie();
   return commitPlayerAction(room, player, actionId, expectedVersion, (state) =>
     applyRoll(state, die),
   );
@@ -540,7 +541,9 @@ export async function leaveActiveGame(
     nextState.removedOrder.push(player.seat);
   }
 
-  const events: GameEvent[] = [{ type: "player_removed", seat: player.seat }];
+  const events: GameEvent[] = [
+    { type: "player_removed", seat: player.seat, reason: "leave" },
+  ];
   const excluded = new Set([...nextState.finishOrder, ...nextState.removedOrder]);
   const activeSeats = Object.keys(nextState.tokens)
     .map(Number)
