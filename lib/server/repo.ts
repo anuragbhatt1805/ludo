@@ -233,7 +233,18 @@ export async function joinRoom(
       .eq("user_id", userId)
       .maybeSingle();
     if (!prof) {
-      throw new ApiError(400, "INVALID_REQUEST", "Display name is required.");
+      const { data: authUser } = await admin.auth.admin.getUserById(userId);
+      const rawMeta =
+        authUser?.user?.user_metadata?.display_name ??
+        authUser?.user?.user_metadata?.full_name ??
+        authUser?.user?.user_metadata?.name;
+      const fallbackName =
+        typeof rawMeta === "string" ? rawMeta.trim().slice(0, 20) : "";
+      if (fallbackName.length >= 2) {
+        await upsertProfile(userId, fallbackName);
+      } else {
+        throw new ApiError(400, "INVALID_REQUEST", "Display name is required.");
+      }
     }
   }
 

@@ -32,7 +32,9 @@ export function HomeFlow() {
   async function handleJoinRoom(e: React.FormEvent) {
     e.preventDefault();
     if (!authReady) return;
-    const normalized = joinCode.trim().toUpperCase();
+    const raw = joinCode.trim();
+    const match = raw.match(/(?:\/(?:join|room)\/)?([A-Za-z0-9]{4,12})\/?$/);
+    const normalized = (match?.[1] ?? raw).toUpperCase();
     if (!normalized) {
       setError("Enter a room code.");
       return;
@@ -85,11 +87,11 @@ export function HomeFlow() {
             <input
               type="text"
               value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="Invite code"
-              maxLength={12}
+              onChange={(e) => setJoinCode(e.target.value)}
+              placeholder="Invite code or link"
+              maxLength={120}
               aria-label="Invite code"
-              className="flex-1 rounded-xl border border-white/25 bg-black/30 px-3 py-2.5 uppercase tracking-widest text-white placeholder:normal-case placeholder:tracking-normal placeholder:text-white/40 focus:border-white focus:outline-none"
+              className="flex-1 rounded-xl border border-white/25 bg-black/30 px-3 py-2.5 tracking-wide text-white placeholder:tracking-normal placeholder:text-white/40 focus:border-white focus:outline-none"
             />
             <button
               type="submit"

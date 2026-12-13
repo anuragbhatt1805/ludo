@@ -97,7 +97,10 @@ export default function RoomPage() {
         });
       } catch (err) {
         if (!active) return;
-        if (err instanceof ClientApiError && err.code === "NOT_SIGNED_IN") {
+        if (
+          err instanceof ClientApiError &&
+          (err.code === "NOT_SIGNED_IN" || err.code === "INVALID_REQUEST")
+        ) {
           router.replace(`/join/${encodeURIComponent(code)}`);
           return;
         }
