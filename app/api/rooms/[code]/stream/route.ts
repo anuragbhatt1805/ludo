@@ -11,7 +11,7 @@ import { createAdminSupabaseClient } from "@/lib/server/supabase";
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
-const POLL_INTERVAL_MS = 1000;
+const POLL_INTERVAL_MS = 750;
 const PING_INTERVAL_MS = 15_000;
 const STREAM_MAX_MS = 280_000;
 
@@ -116,16 +116,34 @@ export async function GET(
             await sleep(POLL_INTERVAL_MS, request.signal);
             if (request.signal.aborted) break;
 
-            // Ensure this stream is still the active stream and token for this seat (S8)
-            const { data: currentSeat } = await admin
-              .from("room_players")
-              .select("stream_id, seat_token_hash, state")
-              .eq("room_id", room.id)
-              .eq("user_id", user.id)
-              .maybeSingle();
+            const [seatOutcome, roomOutcome, gsOutcome] = await Promise.all([
+              admin
+                .from("room_players")
+                .select("stream_id, seat_token_hash, state")
+                .eq("room_id", room.id)
+                .eq("user_id", user.id)
+                .maybeSingle(),
+              admin
+                .from("rooms")
+                .select("status, lobby_version")
+                .eq("id", room.id)
+                .maybeSingle(),
+              admin
+                .from("game_states")
+                .select("version, deadline_at")
+                .eq("room_id", room.id)
+                .maybeSingle(),
+            ]);
+
+            const currentSeat = seatOutcome.data;
+            const currentRoom = roomOutcome.data as Pick<
+              RoomRow,
+              "status" | "lobby_version"
+            > | null;
 
             if (
               !currentSeat ||
+              !currentRoom ||
               currentSeat.stream_id !== streamId ||
               !verifySeatToken(seatToken, currentSeat.seat_token_hash)
             ) {
@@ -135,19 +153,8 @@ export async function GET(
             const currentRole: "player" | "viewer" =
               currentSeat.state === "removed" ? "viewer" : "player";
 
-            const { data: currentRoom } = await admin
-              .from("rooms")
-              .select("*")
-              .eq("id", room.id)
-              .maybeSingle();
-
-            if (!currentRoom) {
-              break;
-            }
-            const typedRoom = currentRoom as RoomRow;
-
-            if (typedRoom.status === "lobby") {
-              if (Number(typedRoom.lobby_version) !== lastLobbyVersion) {
+            if (currentRoom.status === "lobby") {
+              if (Number(currentRoom.lobby_version) !== lastLobbyVersion) {
                 const snapshot = await getRoomSnapshot(
                   room.id,
                   user.id,
@@ -162,34 +169,41 @@ export async function GET(
                 );
               }
             } else {
-              await processExpiredRoom(room.id);
+              let gs = gsOutcome.data as {
+                version: number;
+                deadline_at: string | null;
+              } | null;
 
-              const { data: gs } = await admin
-                .from("game_states")
-                .select("version")
-                .eq("room_id", room.id)
-                .maybeSingle();
+              if (gs?.deadline_at && Date.parse(gs.deadline_at) <= Date.now()) {
+                const expired = await processExpiredRoom(room.id);
+                if (expired) {
+                  const { data: refreshedGs } = await admin
+                    .from("game_states")
+                    .select("version, deadline_at")
+                    .eq("room_id", room.id)
+                    .maybeSingle();
+                  gs = refreshedGs as typeof gs;
+                }
+              }
 
               const currentVersion = gs ? Number(gs.version) : 0;
               if (currentVersion > lastGameVersion) {
-                const { data: evRows } = await admin
-                  .from("game_events")
-                  .select("payload")
-                  .eq("room_id", room.id)
-                  .gt("version", lastGameVersion)
-                  .lte("version", currentVersion)
-                  .order("version", { ascending: true })
-                  .order("seq", { ascending: true });
+                const [{ data: evRows }, payload] = await Promise.all([
+                  admin
+                    .from("game_events")
+                    .select("payload")
+                    .eq("room_id", room.id)
+                    .gt("version", lastGameVersion)
+                    .lte("version", currentVersion)
+                    .order("version", { ascending: true })
+                    .order("seq", { ascending: true }),
+                  getGamePayload(room.id, user.id, currentRole, []),
+                ]);
 
                 const events = (evRows ?? []).map(
                   (r) => r.payload as GameEvent,
                 );
-                const payload = await getGamePayload(
-                  room.id,
-                  user.id,
-                  currentRole,
-                  events,
-                );
+                payload.events = events;
                 lastGameVersion = payload.version;
                 lastLobbyVersion = payload.room.lobbyVersion;
                 send(

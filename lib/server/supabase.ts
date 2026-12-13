@@ -33,6 +33,18 @@ export async function createServerSupabaseClient() {
   });
 }
 
+function buildAdminClient(url: string, secretKey: string) {
+  return createClient(url, secretKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+let cachedAdminClient: ReturnType<typeof buildAdminClient> | null = null;
+let cachedAdminKey = "";
+
 export function createAdminSupabaseClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -40,10 +52,12 @@ export function createAdminSupabaseClient() {
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY.");
   }
 
-  return createClient(url, secretKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+  const cacheKey = `${url}:${secretKey}`;
+  if (cachedAdminClient && cachedAdminKey === cacheKey) {
+    return cachedAdminClient;
+  }
+
+  cachedAdminClient = buildAdminClient(url, secretKey);
+  cachedAdminKey = cacheKey;
+  return cachedAdminClient;
 }

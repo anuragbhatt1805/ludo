@@ -12,11 +12,15 @@ import {
   RuleError,
 } from "@/lib/game";
 import { ApiError } from "./errors";
+import { verifySeatToken } from "./auth";
 import { processExpiredRoom } from "./expiry";
 import { computeFinalRanks } from "./ranks";
+import { enforceRateLimit } from "./rate-limit";
 import {
+  buildRoomSnapshot,
   bumpLobbyVersion,
   getRoomSnapshot,
+  normalizeInviteCode,
   type RoomPlayerRow,
   type RoomRow,
   type RoomSnapshot,
@@ -190,9 +194,11 @@ export async function getGamePayload(
   };
 }
 
-async function commitPlayerAction(
+async function commitLoadedAction(
   room: RoomRow,
   player: RoomPlayerRow,
+  allPlayers: RoomPlayerRow[],
+  initialStateRow: GameStateRow,
   actionId: string,
   expectedVersion: number,
   transition: (state: GameState) => { state: GameState; events: GameEvent[] },
@@ -204,22 +210,30 @@ async function commitPlayerAction(
     throw new ApiError(403, "VIEW_ONLY", "Removed or finished players cannot act.");
   }
 
-  await processExpiredRoom(room.id);
-
   const admin = createAdminSupabaseClient();
-  const { data: stateRow, error: stateErr } = await admin
-    .from("game_states")
-    .select("*")
-    .eq("room_id", room.id)
-    .single();
-  if (stateErr) throw stateErr;
+  let typedStateRow = initialStateRow;
 
-  const typedStateRow = stateRow as GameStateRow;
+  // Only check expiry when the turn deadline has actually elapsed
+  if (
+    typedStateRow.deadline_at &&
+    Date.parse(typedStateRow.deadline_at) <= Date.now()
+  ) {
+    const expired = await processExpiredRoom(room.id);
+    if (expired) {
+      const { data: refreshed, error: refErr } = await admin
+        .from("game_states")
+        .select("*")
+        .eq("room_id", room.id)
+        .single();
+      if (refErr) throw refErr;
+      typedStateRow = refreshed as GameStateRow;
+    }
+  }
+
   if (typedStateRow.state.turnSeat !== player.seat) {
     throw new ApiError(403, "NOT_YOUR_TURN", "It is not your turn.");
   }
   if (Number(typedStateRow.version) !== expectedVersion) {
-    // Check if this actionId was already processed (idempotent retry)
     const { data: already } = await admin
       .from("processed_actions")
       .select("action_id")
@@ -251,59 +265,84 @@ async function commitPlayerAction(
     ? null
     : new Date(Date.now() + TURN_TIMEOUT_MS).toISOString();
 
-  const { data: allPlayers, error: listErr } = await admin
-    .from("room_players")
-    .select("*")
-    .eq("room_id", room.id);
-  if (listErr) throw listErr;
+  const adjustedPlayers = allPlayers.map((p) =>
+    p.user_id === player.user_id ? { ...p, miss_count: 0 } : p,
+  );
+  const finishedUpdates = isFinished
+    ? computeFinalRanks(adjustedPlayers, result.state)
+    : null;
+  const playerUpdates =
+    finishedUpdates ?? [{ user_id: player.user_id, miss_count: 0 }];
 
-  const typedPlayers = allPlayers as RoomPlayerRow[];
-  let playerUpdates: {
-    user_id: string;
-    miss_count?: number;
-    state?: string;
-    rank?: number;
-  }[] = [{ user_id: player.user_id, miss_count: 0 }];
+  const userIds = allPlayers.map((p) => p.user_id);
 
-  if (isFinished) {
-    const adjustedPlayers = typedPlayers.map((p) =>
-      p.user_id === player.user_id ? { ...p, miss_count: 0 } : p,
-    );
-    playerUpdates = computeFinalRanks(adjustedPlayers, result.state);
-  }
+  const [rpcOutcome, profilesOutcome] = await Promise.all([
+    admin.rpc("commit_game", {
+      p_room_id: room.id,
+      p_expected_version: expectedVersion,
+      p_action_id: actionId,
+      p_state: result.state,
+      p_turn_seat: result.state.turnSeat,
+      p_deadline_at: deadlineAt,
+      p_events: result.events,
+      p_player_updates: playerUpdates,
+      p_room_status: isFinished ? "finished" : null,
+    }),
+    admin
+      .from("profiles")
+      .select("user_id, display_name")
+      .in("user_id", userIds),
+  ]);
 
-  const { data: rpcRes, error: rpcErr } = await admin.rpc("commit_game", {
-    p_room_id: room.id,
-    p_expected_version: expectedVersion,
-    p_action_id: actionId,
-    p_state: result.state,
-    p_turn_seat: result.state.turnSeat,
-    p_deadline_at: deadlineAt,
-    p_events: result.events,
-    p_player_updates: playerUpdates,
-    p_room_status: isFinished ? "finished" : null,
-  });
-
-  if (rpcErr) {
-    if (rpcErr.message.includes("VERSION_CONFLICT")) {
+  if (rpcOutcome.error) {
+    if (rpcOutcome.error.message.includes("VERSION_CONFLICT")) {
       throw new ApiError(
         409,
         "VERSION_CONFLICT",
         "Concurrent update detected; please retry.",
       );
     }
-    throw rpcErr;
+    throw rpcOutcome.error;
   }
 
-  const status = (rpcRes as { status?: string; version?: number } | null)?.status;
+  const status = (rpcOutcome.data as { status?: string; version?: number } | null)
+    ?.status;
   if (status === "duplicate") {
     return getGamePayload(room.id, player.user_id, "player");
   }
 
-  const committedVersion = Number(
-    (rpcRes as { version?: number } | null)?.version ?? expectedVersion + 1,
+  if (profilesOutcome.error) throw profilesOutcome.error;
+  const nameMap = new Map(
+    profilesOutcome.data.map((p) => [p.user_id as string, p.display_name as string]),
   );
-  const snapshot = await getRoomSnapshot(room.id, player.user_id, "player");
+
+  const updatedRoom: RoomRow = isFinished
+    ? { ...room, status: "finished" }
+    : room;
+  const finalPlayers = finishedUpdates
+    ? adjustedPlayers.map((p) => {
+        const upd = finishedUpdates.find((u) => u.user_id === p.user_id);
+        return upd
+          ? {
+              ...p,
+              state: upd.state as RoomPlayerRow["state"],
+              rank: upd.rank ?? p.rank,
+            }
+          : p;
+      })
+    : adjustedPlayers;
+
+  const committedVersion = Number(
+    (rpcOutcome.data as { version?: number } | null)?.version ??
+      expectedVersion + 1,
+  );
+  const snapshot = buildRoomSnapshot(
+    updatedRoom,
+    finalPlayers,
+    nameMap,
+    player.user_id,
+    "player",
+  );
 
   return {
     version: committedVersion,
@@ -313,6 +352,136 @@ async function commitPlayerAction(
     events: result.events,
     room: snapshot,
   };
+}
+
+async function commitPlayerAction(
+  room: RoomRow,
+  player: RoomPlayerRow,
+  actionId: string,
+  expectedVersion: number,
+  transition: (state: GameState) => { state: GameState; events: GameEvent[] },
+): Promise<GamePayload> {
+  const admin = createAdminSupabaseClient();
+  const [stateOutcome, playersOutcome] = await Promise.all([
+    admin.from("game_states").select("*").eq("room_id", room.id).single(),
+    admin.from("room_players").select("*").eq("room_id", room.id),
+  ]);
+  if (stateOutcome.error) throw stateOutcome.error;
+  if (playersOutcome.error) throw playersOutcome.error;
+
+  return commitLoadedAction(
+    room,
+    player,
+    playersOutcome.data as RoomPlayerRow[],
+    stateOutcome.data as GameStateRow,
+    actionId,
+    expectedVersion,
+    transition,
+  );
+}
+
+async function executeActionByCode(
+  code: string,
+  userId: string,
+  seatToken: string | null,
+  actionId: string,
+  expectedVersion: number,
+  transition: (state: GameState) => { state: GameState; events: GameEvent[] },
+): Promise<GamePayload> {
+  const normalized = normalizeInviteCode(code);
+  const admin = createAdminSupabaseClient();
+
+  const [, roomQuery] = await Promise.all([
+    enforceRateLimit("action", `${normalized}:${userId}`),
+    admin
+      .from("rooms")
+      .select("*, room_players(*), game_states(*)")
+      .eq("invite_code", normalized)
+      .maybeSingle(),
+  ]);
+
+  if (roomQuery.error) throw roomQuery.error;
+  if (!roomQuery.data) {
+    throw new ApiError(404, "ROOM_NOT_FOUND", "Room not found.");
+  }
+
+  const {
+    room_players: playersRaw,
+    game_states: gsRaw,
+    ...roomFields
+  } = roomQuery.data as RoomRow & {
+    room_players: RoomPlayerRow[];
+    game_states: GameStateRow | GameStateRow[] | null;
+  };
+
+  const player = playersRaw.find((p) => p.user_id === userId);
+  if (!player) {
+    throw new ApiError(403, "NOT_IN_ROOM", "You are not a member of this room.");
+  }
+  if (!verifySeatToken(seatToken, player.seat_token_hash)) {
+    throw new ApiError(
+      403,
+      "BAD_SEAT_TOKEN",
+      "Invalid or superseded seat token.",
+    );
+  }
+
+  const stateRow = Array.isArray(gsRaw) ? gsRaw[0] : gsRaw;
+  if (!stateRow) {
+    throw new ApiError(409, "INVALID_REQUEST", "Game state not initialized.");
+  }
+
+  return commitLoadedAction(
+    roomFields,
+    player,
+    playersRaw,
+    stateRow,
+    actionId,
+    expectedVersion,
+    transition,
+  );
+}
+
+export async function executeRollByCode(
+  code: string,
+  userId: string,
+  seatToken: string | null,
+  actionId: string,
+  expectedVersion: number,
+): Promise<GamePayload> {
+  const die = crypto.randomInt(1, 7);
+  return executeActionByCode(
+    code,
+    userId,
+    seatToken,
+    actionId,
+    expectedVersion,
+    (state) => applyRoll(state, die),
+  );
+}
+
+export async function executeMoveByCode(
+  code: string,
+  userId: string,
+  seatToken: string | null,
+  actionId: string,
+  expectedVersion: number,
+  move: Move,
+): Promise<GamePayload> {
+  return executeActionByCode(
+    code,
+    userId,
+    seatToken,
+    actionId,
+    expectedVersion,
+    (state) => {
+      const allowed = legalMoves(state);
+      if (allowed.length === 0) {
+        throw new RuleError("ILLEGAL_MOVE", "No legal moves available.");
+      }
+      return applyMove(state, move);
+    },
+  );
 }
 
 export async function performRollAction(

@@ -10,16 +10,17 @@ export interface VerifiedUser {
 
 export async function requireVerifiedUser(): Promise<VerifiedUser> {
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getClaims();
 
-  if (error || !data.user) {
+  if (error || !data?.claims?.sub) {
     throw new ApiError(401, "NOT_SIGNED_IN", "Please sign in or continue as guest.");
   }
 
+  const claims = data.claims;
   return {
-    id: data.user.id,
-    isAnonymous: Boolean(data.user.is_anonymous),
-    email: data.user.email ?? null,
+    id: claims.sub,
+    isAnonymous: Boolean(claims.is_anonymous),
+    email: typeof claims.email === "string" ? claims.email : null,
   };
 }
 

@@ -275,22 +275,28 @@ export async function requireRoomMember(
   seatToken: string | null,
 ): Promise<{ room: RoomRow; player: RoomPlayerRow }> {
   const admin = createAdminSupabaseClient();
-  const room = await getRoomByCode(code);
+  const normalized = normalizeInviteCode(code);
 
-  const { data: player, error } = await admin
-    .from("room_players")
-    .select("*")
-    .eq("room_id", room.id)
-    .eq("user_id", userId)
+  const { data, error } = await admin
+    .from("rooms")
+    .select("*, room_players(*)")
+    .eq("invite_code", normalized)
     .maybeSingle();
 
   if (error) throw error;
+  if (!data) {
+    throw new ApiError(404, "ROOM_NOT_FOUND", "Room not found.");
+  }
+
+  const { room_players: playersRaw, ...roomFields } = data as RoomRow & {
+    room_players: RoomPlayerRow[];
+  };
+  const player = playersRaw.find((p) => p.user_id === userId);
   if (!player) {
     throw new ApiError(403, "NOT_IN_ROOM", "You are not a member of this room.");
   }
 
-  const typedPlayer = player as RoomPlayerRow;
-  if (!verifySeatToken(seatToken, typedPlayer.seat_token_hash)) {
+  if (!verifySeatToken(seatToken, player.seat_token_hash)) {
     throw new ApiError(
       403,
       "BAD_SEAT_TOKEN",
@@ -298,7 +304,7 @@ export async function requireRoomMember(
     );
   }
 
-  return { room, player: typedPlayer };
+  return { room: roomFields, player };
 }
 
 export async function updatePlayerColour(
@@ -391,46 +397,24 @@ export async function leaveLobbyRoom(room: RoomRow, userId: string): Promise<voi
   await bumpLobbyVersion(room.id);
 }
 
-export async function getRoomSnapshot(
-  roomId: string,
+export function buildRoomSnapshot(
+  room: RoomRow,
+  players: RoomPlayerRow[],
+  nameMap: Map<string, string>,
   viewerUserId: string,
   role: "player" | "viewer",
-): Promise<RoomSnapshot> {
-  const admin = createAdminSupabaseClient();
-  const { data: room, error: roomErr } = await admin
-    .from("rooms")
-    .select("*")
-    .eq("id", roomId)
-    .single();
-  if (roomErr) throw roomErr;
-
-  const { data: players, error: playersErr } = await admin
-    .from("room_players")
-    .select("*")
-    .eq("room_id", roomId)
-    .order("seat", { ascending: true });
-  if (playersErr) throw playersErr;
-
-  const userIds = players.map((p) => p.user_id);
-  const { data: profiles, error: profErr } = await admin
-    .from("profiles")
-    .select("user_id, display_name")
-    .in("user_id", userIds);
-  if (profErr) throw profErr;
-
-  const nameMap = new Map(profiles.map((p) => [p.user_id, p.display_name]));
-  const typedRoom = room as RoomRow;
-  const typedPlayers = players as RoomPlayerRow[];
-  const self = typedPlayers.find((p) => p.user_id === viewerUserId);
+): RoomSnapshot {
+  const ordered = [...players].sort((a, b) => a.seat - b.seat);
+  const self = ordered.find((p) => p.user_id === viewerUserId);
 
   return {
-    roomId: typedRoom.id,
-    inviteCode: typedRoom.invite_code,
-    hostId: typedRoom.host_id,
-    houseCount: typedRoom.house_count,
-    status: typedRoom.status,
-    lobbyVersion: Number(typedRoom.lobby_version),
-    players: typedPlayers.map((p) => ({
+    roomId: room.id,
+    inviteCode: room.invite_code,
+    hostId: room.host_id,
+    houseCount: room.house_count,
+    status: room.status,
+    lobbyVersion: Number(room.lobby_version),
+    players: ordered.map((p) => ({
       userId: p.user_id,
       displayName: nameMap.get(p.user_id) ?? "Player",
       seat: p.seat,
@@ -438,13 +422,40 @@ export async function getRoomSnapshot(
       ready: p.ready,
       state: p.state,
       rank: p.rank,
-      isHost: p.user_id === typedRoom.host_id,
+      isHost: p.user_id === room.host_id,
     })),
     you: {
       userId: viewerUserId,
       seat: self?.seat ?? -1,
       role,
-      isHost: viewerUserId === typedRoom.host_id,
+      isHost: viewerUserId === room.host_id,
     },
   };
+}
+
+export async function getRoomSnapshot(
+  roomId: string,
+  viewerUserId: string,
+  role: "player" | "viewer",
+): Promise<RoomSnapshot> {
+  const admin = createAdminSupabaseClient();
+  const { data, error } = await admin
+    .from("rooms")
+    .select("*, room_players(*)")
+    .eq("id", roomId)
+    .single();
+  if (error) throw error;
+
+  const { room_players: playersRaw, ...roomFields } = data as RoomRow & {
+    room_players: RoomPlayerRow[];
+  };
+  const userIds = playersRaw.map((p) => p.user_id);
+  const { data: profiles, error: profErr } = await admin
+    .from("profiles")
+    .select("user_id, display_name")
+    .in("user_id", userIds);
+  if (profErr) throw profErr;
+
+  const nameMap = new Map(profiles.map((p) => [p.user_id, p.display_name]));
+  return buildRoomSnapshot(roomFields, playersRaw, nameMap, viewerUserId, role);
 }
