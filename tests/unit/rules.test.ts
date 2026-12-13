@@ -5,6 +5,7 @@ import {
   applyTimeout,
   columnStartProgress,
   createInitialState,
+  findUnambiguousAutoMove,
   goalProgress,
   legalMoves,
   RuleError,
@@ -566,5 +567,44 @@ describe("Ludo Rule Engine (R01-R25)", () => {
     expect(s2.removedOrder).toEqual([0]);
     expect(s2.finishOrder).toEqual([1]);
     expect(s2.phase).toBe("finished");
+  });
+
+  it("Additional: findUnambiguousAutoMove returns move only when exactly one move is legal", () => {
+    // 3 in Ghar, 1 on track, rolled 4 -> only 1 legal move
+    const singleOption = makeState({
+      phase: "moving",
+      pending: [4],
+      tokens: {
+        "0": [5, -1, -1, -1],
+        "1": [-1, -1, -1, -1],
+      },
+    });
+    expect(findUnambiguousAutoMove(singleOption)).toEqual({
+      tokenIds: [0],
+      number: 4,
+      mode: "single",
+    });
+
+    // Pair stacked on track with even number -> choice of pair vs single -> null
+    const pairOrSingle = makeState({
+      phase: "moving",
+      pending: [4],
+      tokens: {
+        "0": [5, 5, -1, -1],
+        "1": [-1, -1, -1, -1],
+      },
+    });
+    expect(findUnambiguousAutoMove(pairOrSingle)).toBeNull();
+
+    // 1 token on track + 3 in Ghar + rolled 6 -> multiple tokens can move -> null
+    const sixWithGhar = makeState({
+      phase: "moving",
+      pending: [6],
+      tokens: {
+        "0": [5, -1, -1, -1],
+        "1": [-1, -1, -1, -1],
+      },
+    });
+    expect(findUnambiguousAutoMove(sixWithGhar)).toBeNull();
   });
 });

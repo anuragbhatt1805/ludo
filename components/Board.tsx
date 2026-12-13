@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   GHAR_PROGRESS,
   cloneState,
+  findUnambiguousAutoMove,
   getHouseIndex,
   legalMoves,
   resolveCaptures,
@@ -84,6 +85,7 @@ export function Board({
   const boardScrollRef = useRef<HTMLDivElement | null>(null);
   const optimisticKeysRef = useRef<Set<string>>(new Set());
   const pendingServerKeysRef = useRef<Set<string>>(new Set());
+  const autoMovedKeyRef = useRef<string | null>(null);
   const prevTokensRef = useRef<Record<string, TokenTuple>>(
     cloneState(state).tokens,
   );
@@ -287,15 +289,15 @@ export function Board({
     [isMyTurn, state],
   );
 
-  const uniquePending = useMemo(
-    () => [...new Set(state.pending)],
-    [state.pending],
+  const usableNumbers = useMemo(
+    () => [...new Set(allLegalMoves.map((m) => m.number))],
+    [allLegalMoves],
   );
   const [preferredNumber, setPreferredNumber] = useState<number | null>(null);
   const selectedNumber =
-    preferredNumber !== null && uniquePending.includes(preferredNumber)
+    preferredNumber !== null && usableNumbers.includes(preferredNumber)
       ? preferredNumber
-      : (uniquePending[0] ?? null);
+      : (usableNumbers[0] ?? null);
 
   const [pairChoice, setPairChoice] = useState<{
     singleMove: Move;
@@ -379,87 +381,124 @@ export function Board({
   }, [geom, room.players, state]);
 
   function movesForToken(tokenId: number): Move[] {
-    if (!isMyTurn || state.phase !== "moving") return [];
-    const matching = allLegalMoves.filter((m) => m.tokenIds.includes(tokenId));
-    if (selectedNumber !== null) {
-      const withSelected = matching.filter((m) => m.number === selectedNumber);
-      if (withSelected.length > 0) return withSelected;
+    if (!isMyTurn || state.phase !== "moving" || selectedNumber === null) {
+      return [];
     }
-    return matching;
+    return allLegalMoves.filter(
+      (m) => m.number === selectedNumber && m.tokenIds.includes(tokenId),
+    );
   }
 
-  function triggerMove(chosen: Move) {
-    setPairChoice(null);
+  const triggerMove = useCallback(
+    (chosen: Move) => {
+      setPairChoice(null);
 
-    const seat = state.turnSeat;
-    const seatTuple = state.tokens[String(seat)];
-    const house = getHouseIndex(state, seat);
+      const seat = state.turnSeat;
+      const seatTuple = state.tokens[String(seat)];
+      const house = getHouseIndex(state, seat);
 
-    if (seatTuple && !prefersReducedMotion()) {
-      const fromProgress = seatTuple[chosen.tokenIds[0]!]!;
-      const toProgress =
-        fromProgress === GHAR_PROGRESS
-          ? 0
-          : chosen.mode === "single"
-            ? fromProgress + chosen.number
-            : fromProgress + chosen.number / 2;
+      if (seatTuple && !prefersReducedMotion()) {
+        const fromProgress = seatTuple[chosen.tokenIds[0]!]!;
+        const toProgress =
+          fromProgress === GHAR_PROGRESS
+            ? 0
+            : chosen.mode === "single"
+              ? fromProgress + chosen.number
+              : fromProgress + chosen.number / 2;
 
-      const forwardStepMs = fromProgress === GHAR_PROGRESS ? 300 : 115;
+        const forwardStepMs = fromProgress === GHAR_PROGRESS ? 300 : 115;
 
-      // Preview captures locally so victim backtrack starts smoothly while request is in-flight
-      const simState = cloneState(state);
-      const predictedVictims = resolveCaptures(
-        simState,
-        seat,
-        chosen.mode,
-        toProgress,
-      );
+        // Preview captures locally so victim backtrack starts smoothly while request is in-flight
+        const simState = cloneState(state);
+        const predictedVictims = resolveCaptures(
+          simState,
+          seat,
+          chosen.mode,
+          toProgress,
+        );
 
-      let forwardTotalMs = 260;
-      for (const tokenId of chosen.tokenIds) {
-        const path = getTokenPath(geom, house, tokenId, fromProgress, toProgress);
-        forwardTotalMs = Math.max(forwardTotalMs, (path.length - 1) * forwardStepMs);
-        const tokKey = `${seat}:${tokenId}`;
-        optimisticKeysRef.current.add(`move:${seat}:${tokenId}:${toProgress}`);
-        pendingServerKeysRef.current.add(tokKey);
-        animateAlongPath(tokKey, path, forwardStepMs, false, true);
-      }
+        let forwardTotalMs = 260;
+        for (const tokenId of chosen.tokenIds) {
+          const path = getTokenPath(
+            geom,
+            house,
+            tokenId,
+            fromProgress,
+            toProgress,
+          );
+          forwardTotalMs = Math.max(
+            forwardTotalMs,
+            (path.length - 1) * forwardStepMs,
+          );
+          const tokKey = `${seat}:${tokenId}`;
+          optimisticKeysRef.current.add(`move:${seat}:${tokenId}:${toProgress}`);
+          pendingServerKeysRef.current.add(tokKey);
+          animateAlongPath(tokKey, path, forwardStepMs, false, true);
+        }
 
-      if (predictedVictims.length > 0) {
-        const t = setTimeout(() => {
-          timeoutsRef.current.delete(t);
-          for (const victim of predictedVictims) {
-            const victimHouse = getHouseIndex(state, victim.seat);
-            const victimTuple = state.tokens[String(victim.seat)];
-            for (const tokenId of victim.tokenIds) {
-              const victimFrom = victimTuple?.[tokenId] ?? 0;
-              const backtrack = getCaptureBacktrackPath(
-                geom,
-                victimHouse,
-                tokenId,
-                victimFrom,
-              );
-              const backtrackStepMs = Math.max(
-                55,
-                Math.min(90, Math.floor(1600 / Math.max(1, backtrack.length - 1))),
-              );
-              const tokKey = `${victim.seat}:${tokenId}`;
-              optimisticKeysRef.current.add(`cap:${victim.seat}:${tokenId}`);
-              pendingServerKeysRef.current.add(tokKey);
-              animateAlongPath(tokKey, backtrack, backtrackStepMs, true, true);
+        if (predictedVictims.length > 0) {
+          const t = setTimeout(() => {
+            timeoutsRef.current.delete(t);
+            for (const victim of predictedVictims) {
+              const victimHouse = getHouseIndex(state, victim.seat);
+              const victimTuple = state.tokens[String(victim.seat)];
+              for (const tokenId of victim.tokenIds) {
+                const victimFrom = victimTuple?.[tokenId] ?? 0;
+                const backtrack = getCaptureBacktrackPath(
+                  geom,
+                  victimHouse,
+                  tokenId,
+                  victimFrom,
+                );
+                const backtrackStepMs = Math.max(
+                  55,
+                  Math.min(
+                    90,
+                    Math.floor(1600 / Math.max(1, backtrack.length - 1)),
+                  ),
+                );
+                const tokKey = `${victim.seat}:${tokenId}`;
+                optimisticKeysRef.current.add(`cap:${victim.seat}:${tokenId}`);
+                pendingServerKeysRef.current.add(tokKey);
+                animateAlongPath(tokKey, backtrack, backtrackStepMs, true, true);
+              }
             }
-          }
-        }, forwardTotalMs);
-        timeoutsRef.current.add(t);
+          }, forwardTotalMs);
+          timeoutsRef.current.add(t);
+        }
       }
-    }
 
-    onMove(chosen).catch(() => {
-      optimisticKeysRef.current.clear();
-      pendingServerKeysRef.current.clear();
-      clearAllAnimations();
-    });
-  }
+      onMove(chosen).catch(() => {
+        optimisticKeysRef.current.clear();
+        pendingServerKeysRef.current.clear();
+        clearAllAnimations();
+      });
+    },
+    [animateAlongPath, clearAllAnimations, geom, onMove, state],
+  );
+
+  // Automatically execute the move when only one legal move choice exists
+  const autoMove = useMemo(
+    () => (isMyTurn && !busy ? findUnambiguousAutoMove(state) : null),
+    [busy, isMyTurn, state],
+  );
+  const stateSignature = `${state.turnSeat}:${state.phase}:${state.pending.join(",")}:${JSON.stringify(state.tokens)}`;
+
+  useEffect(() => {
+    if (!autoMove) {
+      return;
+    }
+    if (autoMovedKeyRef.current === stateSignature) {
+      return;
+    }
+    autoMovedKeyRef.current = stateSignature;
+
+    const timer = setTimeout(() => {
+      timeoutsRef.current.delete(timer);
+      triggerMove(autoMove);
+    }, 260);
+    timeoutsRef.current.add(timer);
+  }, [autoMove, stateSignature, triggerMove]);
 
   function handleTokenClick(seat: number, tokenId: number) {
     if (!isMyTurn || seat !== room.you.seat || busy) return;
@@ -750,6 +789,7 @@ export function Board({
               const renderY = override ? override.point.y : t.y;
               const canClick =
                 isMyTurn &&
+                !busy &&
                 state.phase === "moving" &&
                 t.seat === room.you.seat &&
                 movesForToken(t.tokenId).length > 0;
@@ -856,19 +896,23 @@ export function Board({
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="text-white/60">Unused:</span>
                   {state.pending.map((n, i) => {
+                    const usable = usableNumbers.includes(n);
                     const active = n === selectedNumber;
                     return (
                       <button
                         key={`${n}-${i}`}
                         type="button"
+                        disabled={!usable}
                         onClick={() => {
                           setPreferredNumber(n);
                           setPairChoice(null);
                         }}
                         className={`rounded px-2.5 py-1 font-bold transition ${
-                          active
-                            ? "bg-white text-[#5a0f1b]"
-                            : "bg-white/15 text-white hover:bg-white/25"
+                          !usable
+                            ? "cursor-not-allowed bg-white/5 text-white/35 line-through"
+                            : active
+                              ? "bg-white text-[#5a0f1b]"
+                              : "bg-white/15 text-white hover:bg-white/25"
                         }`}
                       >
                         {n}

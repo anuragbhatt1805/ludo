@@ -84,3 +84,15 @@ export function isSameMove(a: Move, b: Move): boolean {
   }
   return na.tokenIds.every((id, idx) => id === nb.tokenIds[idx]);
 }
+
+/**
+ * Returns the sole legal move when only one move choice exists (no ambiguity
+ * over token, pair/single mode, or pending number order).
+ */
+export function findUnambiguousAutoMove(state: GameState): Move | null {
+  if (state.phase !== "moving") {
+    return null;
+  }
+  const moves = legalMoves(state);
+  return moves.length === 1 ? moves[0]! : null;
+}

@@ -61,14 +61,30 @@ export function Token({
       />
 
       {highlighted && (
-        <circle
-          cy={r * 0.05}
-          r={r + 4}
-          fill="none"
-          stroke="#fbbf24"
-          strokeWidth={2.5}
-          strokeDasharray="4 2"
-        />
+        <g>
+          <circle
+            cy={r * 0.05}
+            r={r + 5}
+            fill="none"
+            stroke="#111827"
+            strokeWidth={4}
+            strokeOpacity={0.65}
+          />
+          <circle
+            cy={r * 0.05}
+            r={r + 5}
+            fill="none"
+            stroke="#facc15"
+            strokeWidth={2.4}
+            strokeDasharray="4 2"
+          />
+          <polygon
+            points={`0,${-r * 1.15} ${-r * 0.42},${-r * 1.65} ${r * 0.42},${-r * 1.65}`}
+            fill="#facc15"
+            stroke="#111827"
+            strokeWidth={1.4}
+          />
+        </g>
       )}
 
       {capturing && (
