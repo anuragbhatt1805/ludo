@@ -1,6 +1,6 @@
 /**
  * Load test runner (test.md §6):
- * 64 concurrent SSE streams (8 rooms x 8 players), 1 action per room every 3s for 30 minutes.
+ * 64 concurrent room clients (8 rooms x 8 players), syncing via GET /api/rooms/[code] while Supabase Realtime broadcasts updates.
  *
  * Usage:
  *   BASE_URL=https://staging.example.com LOAD_DURATION_MS=1800000 node tests/load/load.mjs
@@ -21,7 +21,7 @@ function percentile(values, p) {
 
 async function main() {
   console.log(
-    `Load test config: ${ROOMS} rooms x ${PLAYERS_PER_ROOM} players (${ROOMS * PLAYERS_PER_ROOM} streams), duration=${DURATION_MS}ms against ${BASE_URL}`,
+    `Load test config: ${ROOMS} rooms x ${PLAYERS_PER_ROOM} players (${ROOMS * PLAYERS_PER_ROOM} clients), duration=${DURATION_MS}ms against ${BASE_URL}`,
   );
   console.log(
     "Note: Provide authenticated test cookies/tokens via LOAD_TOKENS_JSON env when targeting live staging.",
@@ -45,27 +45,15 @@ async function main() {
   const streamPromises = [];
   for (const room of roomsConfig) {
     for (const player of room.players) {
-      const controller = new AbortController();
-      setTimeout(() => controller.abort(), DURATION_MS);
-
       streamPromises.push(
-        fetch(`${BASE_URL}/api/rooms/${room.code}/stream`, {
+        fetch(`${BASE_URL}/api/rooms/${room.code}?afterVersion=0`, {
           headers: {
             cookie: player.cookie,
             "x-seat-token": player.seatToken,
           },
-          signal: controller.signal,
         })
-          .then(async (res) => {
-            if (!res.ok || !res.body) {
-              errors += 1;
-              return;
-            }
-            const reader = res.body.getReader();
-            while (Date.now() < stopAt) {
-              const { done } = await reader.read();
-              if (done) break;
-            }
+          .then((res) => {
+            if (!res.ok) errors += 1;
           })
           .catch(() => {
             if (Date.now() < stopAt) errors += 1;

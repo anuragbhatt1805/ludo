@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { applyTimeout } from "@/lib/game";
 import type { GameStateRow } from "./game-service";
 import { computeFinalRanks } from "./ranks";
+import { broadcastRoomSync } from "./realtime";
 import type { RoomPlayerRow } from "./repo";
 import { createAdminSupabaseClient } from "./supabase";
 
@@ -116,6 +117,11 @@ export async function processExpiredRoom(roomId: string): Promise<boolean> {
     }
     throw rpcErr;
   }
+
+  await broadcastRoomSync(roomId, {
+    kind: "state",
+    version: Number(typed.version) + 1,
+  });
 
   return true;
 }

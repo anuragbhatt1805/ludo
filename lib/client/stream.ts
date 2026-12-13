@@ -1,122 +1,232 @@
 "use client";
 
 import type { GamePayload } from "@/lib/server/game-service";
+import type { RoomSyncSignal } from "@/lib/server/realtime";
 import type { RoomSnapshot } from "@/lib/server/repo";
-import { getSeatToken } from "./seat-store";
+import { ClientApiError, getRoomApi } from "./api";
+import { createBrowserSupabaseClient } from "./supabase";
 
-export interface StreamHandlers {
+export interface RealtimeHandlers {
+  roomId: string;
+  initialLobbyVersion?: number;
+  initialGameVersion?: number;
+  initialDeadlineAt?: string | null;
+  initialServerTime?: string | null;
   onLobby: (room: RoomSnapshot) => void;
   onState: (payload: GamePayload) => void;
   onStatusChange?: (connected: boolean) => void;
   onFatalError?: (message: string) => void;
 }
 
-const BACKOFF_MS = [1000, 2000, 5000] as const;
+export interface RoomRealtimeHandle {
+  noteState: (
+    version: number,
+    deadlineAt: string | null,
+    serverTime?: string | null,
+  ) => void;
+  syncNow: () => void;
+  disconnect: () => void;
+}
 
-export function connectRoomStream(
+const CONNECTED_FALLBACK_MS = 10_000;
+const DISCONNECTED_RETRY_MS = 2_500;
+const DEADLINE_GRACE_MS = 300;
+
+export function connectRoomRealtime(
   code: string,
-  handlers: StreamHandlers,
-): () => void {
+  handlers: RealtimeHandlers,
+): RoomRealtimeHandle {
   const normalized = code.trim().toUpperCase();
-  const outerAbort = new AbortController();
-  let lastVersion = 0;
-  let retryIndex = 0;
+  let disposed = false;
+  let inFlight = false;
+  let queuedSync = false;
+  let isSubscribed = false;
 
-  async function runLoop() {
-    while (!outerAbort.signal.aborted) {
-      const token = getSeatToken(normalized);
-      if (!token) {
-        handlers.onFatalError?.("Missing seat token.");
-        return;
-      }
+  let lastLobbyVersion = handlers.initialLobbyVersion ?? 0;
+  let lastGameVersion = handlers.initialGameVersion ?? 0;
+  let clockOffsetMs = handlers.initialServerTime
+    ? Date.parse(handlers.initialServerTime) - Date.now()
+    : 0;
 
-      try {
-        const res = await fetch(
-          `/api/rooms/${encodeURIComponent(normalized)}/stream`,
-          {
-            method: "GET",
-            headers: {
-              accept: "text/event-stream",
-              "x-seat-token": token,
-            },
-            cache: "no-store",
-            signal: outerAbort.signal,
-          },
-        );
+  let fallbackTimer: ReturnType<typeof setInterval> | null = null;
+  let deadlineTimer: ReturnType<typeof setTimeout> | null = null;
 
-        if (res.status === 401 || res.status === 403 || res.status === 404) {
-          const errJson = (await res.json().catch(() => ({}))) as {
-            error?: { message?: string };
-          };
-          handlers.onStatusChange?.(false);
-          handlers.onFatalError?.(
-            errJson.error?.message ?? "Disconnected from room.",
-          );
-          return;
-        }
-
-        if (!res.ok || !res.body) {
-          throw new Error(`Stream HTTP ${res.status}`);
-        }
-
-        handlers.onStatusChange?.(true);
-        retryIndex = 0;
-
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (!outerAbort.signal.aborted) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const frames = buffer.split("\n\n");
-          buffer = frames.pop() ?? "";
-
-          for (const frame of frames) {
-            if (!frame.trim() || frame.startsWith(":")) {
-              continue;
-            }
-            let eventName = "message";
-            const dataLines: string[] = [];
-            for (const line of frame.split("\n")) {
-              if (line.startsWith("event:")) {
-                eventName = line.slice(6).trim();
-              } else if (line.startsWith("data:")) {
-                dataLines.push(line.slice(5).trim());
-              }
-            }
-            if (dataLines.length === 0) continue;
-
-            const parsed = JSON.parse(dataLines.join("\n")) as unknown;
-            if (eventName === "lobby") {
-              const lobbyMsg = parsed as { room: RoomSnapshot };
-              handlers.onLobby(lobbyMsg.room);
-            } else if (eventName === "state") {
-              const stateMsg = parsed as GamePayload;
-              if (stateMsg.version > lastVersion) {
-                lastVersion = stateMsg.version;
-                handlers.onState(stateMsg);
-              }
-            }
-          }
-        }
-      } catch {
-        if (outerAbort.signal.aborted) return;
-      }
-
-      handlers.onStatusChange?.(false);
-      const waitMs =
-        BACKOFF_MS[Math.min(retryIndex, BACKOFF_MS.length - 1)] ?? 5000;
-      retryIndex += 1;
-      await new Promise((r) => setTimeout(r, waitMs));
+  function clearDeadlineTimer() {
+    if (deadlineTimer !== null) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = null;
     }
   }
 
-  void runLoop();
+  function scheduleDeadlineSync(
+    deadlineAt: string | null,
+    serverTime?: string | null,
+  ) {
+    clearDeadlineTimer();
+    if (serverTime) {
+      const parsedServer = Date.parse(serverTime);
+      if (!Number.isNaN(parsedServer)) {
+        clockOffsetMs = parsedServer - Date.now();
+      }
+    }
+    if (!deadlineAt || disposed) return;
 
-  return () => {
-    outerAbort.abort();
+    const targetMs = Date.parse(deadlineAt);
+    if (Number.isNaN(targetMs)) return;
+
+    const serverNow = Date.now() + clockOffsetMs;
+    const waitMs = Math.max(250, targetMs - serverNow + DEADLINE_GRACE_MS);
+
+    deadlineTimer = setTimeout(() => {
+      deadlineTimer = null;
+      void performSync();
+    }, waitMs);
+  }
+
+  function resetFallbackTimer() {
+    if (fallbackTimer !== null) {
+      clearInterval(fallbackTimer);
+    }
+    if (disposed) return;
+
+    const intervalMs = isSubscribed
+      ? CONNECTED_FALLBACK_MS
+      : DISCONNECTED_RETRY_MS;
+    fallbackTimer = setInterval(() => {
+      void performSync();
+    }, intervalMs);
+  }
+
+  async function performSync(): Promise<void> {
+    if (disposed) return;
+    if (inFlight) {
+      queuedSync = true;
+      return;
+    }
+
+    inFlight = true;
+    try {
+      const { snapshot, game } = await getRoomApi(normalized, lastGameVersion);
+      if (disposed) return;
+
+      if (snapshot.status === "lobby") {
+        if (snapshot.lobbyVersion !== lastLobbyVersion) {
+          lastLobbyVersion = snapshot.lobbyVersion;
+        }
+        handlers.onLobby(snapshot);
+        clearDeadlineTimer();
+      } else if (game) {
+        lastLobbyVersion = game.room.lobbyVersion;
+        if (game.version > lastGameVersion) {
+          lastGameVersion = game.version;
+          handlers.onState(game);
+        }
+        scheduleDeadlineSync(game.deadlineAt, game.serverTime);
+      }
+    } catch (err) {
+      if (disposed) return;
+      if (
+        err instanceof ClientApiError &&
+        (err.status === 401 || err.status === 403 || err.status === 404)
+      ) {
+        handlers.onStatusChange?.(false);
+        handlers.onFatalError?.(err.message);
+        dispose();
+      }
+    } finally {
+      inFlight = false;
+      if (queuedSync && !disposed) {
+        queuedSync = false;
+        void performSync();
+      }
+    }
+  }
+
+  const supabase = createBrowserSupabaseClient();
+  const channel = supabase.channel(`room:${handlers.roomId}`);
+
+  channel.on(
+    "broadcast",
+    { event: "room_sync" },
+    ({ payload }: { payload: RoomSyncSignal }) => {
+      if (disposed) return;
+      if (
+        payload?.kind === "state" &&
+        typeof payload.version === "number" &&
+        payload.version <= lastGameVersion
+      ) {
+        return;
+      }
+      if (
+        payload?.kind === "lobby" &&
+        typeof payload.lobbyVersion === "number" &&
+        payload.lobbyVersion === lastLobbyVersion
+      ) {
+        return;
+      }
+      void performSync();
+    },
+  );
+
+  channel.subscribe((status) => {
+    if (disposed) return;
+    const up = status === "SUBSCRIBED";
+    if (up !== isSubscribed) {
+      isSubscribed = up;
+      handlers.onStatusChange?.(up);
+      resetFallbackTimer();
+    }
+    if (up) {
+      void performSync();
+    }
+  });
+
+  scheduleDeadlineSync(
+    handlers.initialDeadlineAt ?? null,
+    handlers.initialServerTime,
+  );
+  resetFallbackTimer();
+
+  function onOnlineOrVisible() {
+    if (
+      typeof document !== "undefined" &&
+      document.visibilityState === "hidden"
+    ) {
+      return;
+    }
+    void performSync();
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", onOnlineOrVisible);
+    document.addEventListener("visibilitychange", onOnlineOrVisible);
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clearDeadlineTimer();
+    if (fallbackTimer !== null) {
+      clearInterval(fallbackTimer);
+      fallbackTimer = null;
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("online", onOnlineOrVisible);
+      document.removeEventListener("visibilitychange", onOnlineOrVisible);
+    }
+    void supabase.removeChannel(channel);
+  }
+
+  return {
+    noteState(version, deadlineAt, serverTime) {
+      if (version > lastGameVersion) {
+        lastGameVersion = version;
+      }
+      scheduleDeadlineSync(deadlineAt, serverTime);
+    },
+    syncNow() {
+      void performSync();
+    },
+    disconnect: dispose,
   };
 }

@@ -17,6 +17,7 @@ import { rollDie } from "./dice";
 import { processExpiredRoom } from "./expiry";
 import { computeFinalRanks } from "./ranks";
 import { enforceRateLimit } from "./rate-limit";
+import { broadcastRoomSync } from "./realtime";
 import {
   buildRoomSnapshot,
   bumpLobbyVersion,
@@ -161,6 +162,11 @@ export async function startRoomGame(
   if (eventErr) throw eventErr;
 
   const snapshot = await getRoomSnapshot(room.id, userId, "player");
+  await broadcastRoomSync(room.id, {
+    kind: "state",
+    version: 1,
+    lobbyVersion: snapshot.lobbyVersion,
+  });
   return {
     version: 1,
     state: initialState,
@@ -187,6 +193,67 @@ export async function getGamePayload(
   const typed = stateRow as GameStateRow;
   return {
     version: Number(typed.version),
+    state: typed.state,
+    deadlineAt: typed.deadline_at,
+    serverTime: new Date().toISOString(),
+    events,
+    room: snapshot,
+  };
+}
+
+export async function getGamePayloadSince(
+  roomId: string,
+  viewerUserId: string,
+  role: "player" | "viewer",
+  afterVersion: number,
+): Promise<GamePayload> {
+  const admin = createAdminSupabaseClient();
+  const { data: initialGs, error: stateErr } = await admin
+    .from("game_states")
+    .select("*")
+    .eq("room_id", roomId)
+    .single();
+  if (stateErr) throw stateErr;
+
+  let typed = initialGs as GameStateRow;
+  if (typed.deadline_at && Date.parse(typed.deadline_at) <= Date.now()) {
+    const expired = await processExpiredRoom(roomId);
+    if (expired) {
+      const { data: refreshed, error: refErr } = await admin
+        .from("game_states")
+        .select("*")
+        .eq("room_id", roomId)
+        .single();
+      if (refErr) throw refErr;
+      typed = refreshed as GameStateRow;
+    }
+  }
+
+  const currentVersion = Number(typed.version);
+  const safeAfter = Math.max(0, Math.floor(afterVersion));
+  const shouldFetchEvents = safeAfter > 0 && currentVersion > safeAfter;
+
+  const [eventsOutcome, snapshot] = await Promise.all([
+    shouldFetchEvents
+      ? admin
+          .from("game_events")
+          .select("payload")
+          .eq("room_id", roomId)
+          .gt("version", safeAfter)
+          .lte("version", currentVersion)
+          .order("version", { ascending: true })
+          .order("seq", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+    getRoomSnapshot(roomId, viewerUserId, role),
+  ]);
+
+  if (eventsOutcome.error) throw eventsOutcome.error;
+  const events = (eventsOutcome.data ?? []).map(
+    (r) => r.payload as GameEvent,
+  );
+
+  return {
+    version: currentVersion,
     state: typed.state,
     deadlineAt: typed.deadline_at,
     serverTime: new Date().toISOString(),
@@ -344,6 +411,11 @@ async function commitLoadedAction(
     player.user_id,
     "player",
   );
+
+  await broadcastRoomSync(room.id, {
+    kind: "state",
+    version: committedVersion,
+  });
 
   return {
     version: committedVersion,
@@ -613,5 +685,11 @@ export async function leaveActiveGame(
     p_room_status: isFinished ? "finished" : null,
   });
 
-  await bumpLobbyVersion(room.id);
+  const nextVersion = Number(typed.version) + 1;
+  const lobbyVersion = await bumpLobbyVersion(room.id);
+  await broadcastRoomSync(room.id, {
+    kind: "state",
+    version: nextVersion,
+    lobbyVersion,
+  });
 }

@@ -18,19 +18,28 @@ import {
   startGameApi,
 } from "@/lib/client/api";
 import { getSeatToken } from "@/lib/client/seat-store";
-import { connectRoomStream } from "@/lib/client/stream";
+import {
+  connectRoomRealtime,
+  type RoomRealtimeHandle,
+} from "@/lib/client/stream";
 import { createBrowserSupabaseClient } from "@/lib/client/supabase";
 import type { PlayerColour } from "@/lib/game/constants";
 import type { GameEvent, Move } from "@/lib/game/types";
 import type { GamePayload } from "@/lib/server/game-service";
 import type { RoomSnapshot } from "@/lib/server/repo";
 
-function extractLastDie(events: GameEvent[]): number | null {
+function extractLastDie(
+  events: GameEvent[],
+  state?: GamePayload["state"],
+): number | null {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const ev = events[i];
     if (ev?.type === "roll") {
       return ev.die;
     }
+  }
+  if (state && state.sequence.length > 0) {
+    return state.sequence[state.sequence.length - 1] ?? null;
   }
   return null;
 }
@@ -48,15 +57,21 @@ export default function RoomPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const highestVersionRef = useRef(0);
+  const realtimeRef = useRef<RoomRealtimeHandle | null>(null);
 
   const applyGamePayload = useCallback((payload: GamePayload) => {
     if (payload.version <= highestVersionRef.current) {
       return;
     }
     highestVersionRef.current = payload.version;
+    realtimeRef.current?.noteState(
+      payload.version,
+      payload.deadlineAt,
+      payload.serverTime,
+    );
     setSnapshot(payload.room);
     setGamePayload(payload);
-    const rolled = extractLastDie(payload.events);
+    const rolled = extractLastDie(payload.events, payload.state);
     if (rolled !== null) {
       setLastDie(rolled);
     }
@@ -64,16 +79,19 @@ export default function RoomPage() {
 
   useEffect(() => {
     let active = true;
-    let disconnect: (() => void) | null = null;
+    let handle: RoomRealtimeHandle | null = null;
 
     async function init() {
       try {
+        let initialSnapshot: RoomSnapshot;
+        let initialGame: GamePayload | null = null;
+
         const existingToken = getSeatToken(code);
         if (existingToken) {
-          const res = await getRoomApi(code);
+          const res = await getRoomApi(code, 0);
           if (!active) return;
-          setSnapshot(res.snapshot);
-          setError(null);
+          initialSnapshot = res.snapshot;
+          initialGame = res.game ?? null;
         } else {
           const supabase = createBrowserSupabaseClient();
           const { data } = await supabase.auth.getUser();
@@ -84,11 +102,27 @@ export default function RoomPage() {
           }
           const joined = await joinRoomApi(code);
           if (!active) return;
-          setSnapshot(joined.snapshot);
-          setError(null);
+          initialSnapshot = joined.snapshot;
+          if (initialSnapshot.status !== "lobby") {
+            const res = await getRoomApi(code, 0);
+            if (!active) return;
+            initialSnapshot = res.snapshot;
+            initialGame = res.game ?? null;
+          }
         }
 
-        disconnect = connectRoomStream(code, {
+        setSnapshot(initialSnapshot);
+        if (initialGame) {
+          applyGamePayload(initialGame);
+        }
+        setError(null);
+
+        handle = connectRoomRealtime(code, {
+          roomId: initialSnapshot.roomId,
+          initialLobbyVersion: initialSnapshot.lobbyVersion,
+          initialGameVersion: initialGame?.version ?? 0,
+          initialDeadlineAt: initialGame?.deadlineAt ?? null,
+          initialServerTime: initialGame?.serverTime ?? null,
           onLobby: (room) => {
             if (!active) return;
             setSnapshot(room);
@@ -104,6 +138,7 @@ export default function RoomPage() {
             if (active) setError(msg);
           },
         });
+        realtimeRef.current = handle;
       } catch (err) {
         if (!active) return;
         if (
@@ -124,7 +159,8 @@ export default function RoomPage() {
     void init();
     return () => {
       active = false;
-      disconnect?.();
+      realtimeRef.current = null;
+      handle?.disconnect();
     };
   }, [applyGamePayload, code, router]);
 

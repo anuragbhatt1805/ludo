@@ -6,6 +6,8 @@ import {
   cloneState,
   findUnambiguousAutoMove,
   getHouseIndex,
+  isGoal,
+  isInGoalColumn,
   legalMoves,
   resolveCaptures,
 } from "@/lib/game";
@@ -45,6 +47,57 @@ interface AnimOverride {
   capturing: boolean;
 }
 
+export type TokenStage = "home" | "active" | "safe_col" | "goal";
+
+export interface PlayerTokenSummary {
+  home: number;
+  active: number;
+  safeCol: number;
+  goal: number;
+  stages: TokenStage[];
+}
+
+export function summarizePlayerTokens(
+  tuple: TokenTuple | undefined,
+  houseCount: number,
+): PlayerTokenSummary {
+  const list = tuple ?? [GHAR_PROGRESS, GHAR_PROGRESS, GHAR_PROGRESS, GHAR_PROGRESS];
+  let home = 0;
+  let active = 0;
+  let safeCol = 0;
+  let goal = 0;
+  const stages: TokenStage[] = list.map((progress) => {
+    if (progress === GHAR_PROGRESS) {
+      home += 1;
+      return "home";
+    }
+    if (isGoal(progress, houseCount)) {
+      goal += 1;
+      return "goal";
+    }
+    if (isInGoalColumn(progress, houseCount)) {
+      safeCol += 1;
+      return "safe_col";
+    }
+    active += 1;
+    return "active";
+  });
+  return { home, active, safeCol, goal, stages };
+}
+
+function isInteractiveElementFocused(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    tag === "BUTTON" ||
+    tag === "A"
+  );
+}
+
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
@@ -67,6 +120,8 @@ export function Board({
 }: BoardProps) {
   const [zoom, setZoom] = useState<1 | 1.5 | 2>(1);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [animOverrides, setAnimOverrides] = useState<
     Record<string, AnimOverride>
   >({});
@@ -521,6 +576,55 @@ export function Board({
 
   const tokenRadius = Math.round(geom.cellSize * 0.38);
   const isRolling = busy && state.phase === "rolling" && isMyTurn;
+  const canRollDie = isMyTurn && state.phase === "rolling" && !busy;
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && confirmLeaveOpen) {
+        e.preventDefault();
+        setConfirmLeaveOpen(false);
+        return;
+      }
+
+      if (
+        (e.code === "Space" || e.key === " ") &&
+        !e.repeat &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.defaultPrevented &&
+        canRollDie &&
+        !guideOpen &&
+        !confirmLeaveOpen &&
+        !isInteractiveElementFocused(e.target)
+      ) {
+        e.preventDefault();
+        setPairChoice(null);
+        void onRoll();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canRollDie, confirmLeaveOpen, guideOpen, onRoll]);
+
+  async function handleConfirmLeave() {
+    setLeaving(true);
+    try {
+      await onLeave();
+    } finally {
+      setLeaving(false);
+      setConfirmLeaveOpen(false);
+    }
+  }
+
+  function handleLeaveClick() {
+    if (isViewer || state.phase === "finished") {
+      void onLeave();
+      return;
+    }
+    setConfirmLeaveOpen(true);
+  }
 
   return (
     <div className="mx-auto flex w-full flex-col gap-4 lg:flex-row lg:items-center">
@@ -845,8 +949,9 @@ export function Board({
             </div>
             <button
               type="button"
-              onClick={onLeave}
-              className="rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-900/70"
+              onClick={handleLeaveClick}
+              disabled={leaving}
+              className="rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-900/70 disabled:opacity-50"
             >
               Leave
             </button>
@@ -874,12 +979,20 @@ export function Board({
             }}
           />
 
-          <p className="text-xs text-white/75">
+          <p className="text-center text-xs text-white/75">
             {isRolling
               ? "Rolling die…"
               : state.phase === "rolling"
                 ? isMyTurn
-                  ? "Click the die to roll."
+                  ? (
+                    <>
+                      Click the die or press{" "}
+                      <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                        Space
+                      </kbd>{" "}
+                      to roll.
+                    </>
+                  )
                   : "Waiting for roll…"
                 : state.phase === "moving"
                   ? isMyTurn
@@ -990,31 +1103,178 @@ export function Board({
           )}
         </div>
 
-        {/* Player list */}
+        {/* Rich Player Cards */}
         <div className="rounded-2xl border border-white/15 bg-black/25 p-4 shadow-xl">
-          <h2 className="text-sm font-semibold text-white/80">Players</h2>
-          <ul className="mt-2 space-y-2 text-sm">
-            {room.players.map((p) => (
-              <li
-                key={p.userId}
-                className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 ${
-                  p.seat === state.turnSeat && state.phase !== "finished"
-                    ? "bg-white/15 ring-1 ring-white/40"
-                    : "bg-black/20"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <PlayerSymbol colour={p.colour} size={18} />
-                  <span>{p.displayName}</span>
-                </div>
-                <span className="text-xs text-white/60">
-                  {p.state === "removed" ? "Left" : p.rank ? `#${p.rank}` : ""}
-                </span>
-              </li>
-            ))}
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white/85">Players</h2>
+            <span className="text-[11px] text-white/50">
+              {room.players.filter((p) => p.state === "active").length} active
+            </span>
+          </div>
+          <ul className="mt-2.5 space-y-2 text-sm">
+            {room.players.map((p) => {
+              const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
+              const isSelf = p.userId === room.you.userId;
+              const isRemoved = p.state === "removed";
+              const misses = p.missCount ?? 0;
+              const summary = summarizePlayerTokens(
+                state.tokens[String(p.seat)],
+                state.houseCount,
+              );
+              const colourHex = COLOUR_META[p.colour].hex;
+
+              return (
+                <li
+                  key={p.userId}
+                  className={`rounded-xl border px-3 py-2.5 transition ${
+                    isTurn
+                      ? "border-indigo-400/60 bg-indigo-500/15 ring-1 ring-indigo-300/40"
+                      : isRemoved
+                        ? "border-white/5 bg-black/20 opacity-65"
+                        : "border-white/10 bg-black/25"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <PlayerSymbol colour={p.colour} size={18} />
+                      <span className="truncate font-semibold text-white">
+                        {p.displayName}
+                      </span>
+                      {isSelf && (
+                        <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">
+                          You
+                        </span>
+                      )}
+                      {isTurn && (
+                        <span className="rounded bg-indigo-500/35 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-100">
+                          Turn
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {misses > 0 && !isRemoved && !p.rank && (
+                        <span
+                          title={`${misses} of 5 consecutive timeouts before removal`}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                            misses >= 3
+                              ? "bg-red-500/25 text-red-200"
+                              : "bg-amber-500/20 text-amber-200"
+                          }`}
+                        >
+                          {misses}/5 miss
+                        </span>
+                      )}
+                      {isRemoved ? (
+                        <span className="rounded bg-red-950/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-200">
+                          Left
+                        </span>
+                      ) : p.rank ? (
+                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-xs font-bold text-amber-200">
+                          #{p.rank}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-medium text-white/70">
+                          {summary.goal}/4
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {!isRemoved && (
+                    <div
+                      className="mt-2 flex items-center justify-between gap-2"
+                      aria-label={`${p.displayName}: ${summary.goal} in goal, ${summary.safeCol} in safe column, ${summary.active} on track, ${summary.home} at home`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {summary.stages.map((stage, idx) => (
+                          <span
+                            key={idx}
+                            title={
+                              stage === "goal"
+                                ? "Reached Goal"
+                                : stage === "safe_col"
+                                  ? "In Home Column"
+                                  : stage === "active"
+                                    ? "On Main Track"
+                                    : "In Base Yard"
+                            }
+                            className="inline-block h-2.5 w-2.5 rounded-full border"
+                            style={
+                              stage === "goal"
+                                ? {
+                                    backgroundColor: colourHex,
+                                    borderColor: "#fef08a",
+                                  }
+                                : stage === "safe_col"
+                                  ? {
+                                      backgroundColor: colourHex,
+                                      borderColor: "#ffffff",
+                                    }
+                                  : stage === "active"
+                                    ? {
+                                        backgroundColor: `${colourHex}55`,
+                                        borderColor: colourHex,
+                                      }
+                                    : {
+                                        backgroundColor: "transparent",
+                                        borderColor: "rgba(255,255,255,0.28)",
+                                      }
+                            }
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[10px] text-white/55">
+                        {summary.goal === 4
+                          ? "Finished"
+                          : summary.active + summary.safeCol > 0
+                            ? `${summary.active + summary.safeCol} out`
+                            : "All home"}
+                      </span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       </aside>
+
+      {confirmLeaveOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-leave-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0f172a] p-5 shadow-2xl">
+            <h2 id="confirm-leave-title" className="font-display text-xl font-bold text-white">
+              Leave Active Match?
+            </h2>
+            <p className="mt-2 text-sm text-white/75">
+              Leaving now removes your tokens from the board and forfeits this match.
+            </p>
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={() => setConfirmLeaveOpen(false)}
+                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
+              >
+                Stay in Game
+              </button>
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={handleConfirmLeave}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+              >
+                {leaving ? "Leaving…" : "Confirm Leave"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <HelpGuideDrawer open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>

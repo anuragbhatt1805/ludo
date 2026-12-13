@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { PLAYER_COLOURS, type PlayerColour } from "@/lib/game/constants";
 import { generateSeatToken, verifySeatToken } from "./auth";
 import { ApiError } from "./errors";
+import { broadcastRoomSync } from "./realtime";
 import { createAdminSupabaseClient } from "./supabase";
 
 const INVITE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -38,6 +39,7 @@ export interface LobbyPlayerView {
   seat: number;
   colour: PlayerColour;
   ready: boolean;
+  missCount?: number;
   state: "active" | "removed" | "finished";
   rank: number | null;
   isHost: boolean;
@@ -208,6 +210,10 @@ export async function joinRoom(
     const role: "player" | "viewer" =
       player.state === "removed" ? "viewer" : "player";
     const snapshot = await getRoomSnapshot(room.id, userId, role);
+    await broadcastRoomSync(room.id, {
+      kind: room.status === "lobby" ? "lobby" : "state",
+      lobbyVersion: snapshot.lobbyVersion,
+    });
     return { seatToken: token, role, snapshot };
   }
 
@@ -275,8 +281,9 @@ export async function joinRoom(
     throw insertErr;
   }
 
-  await bumpLobbyVersion(room.id);
+  const lobbyVersion = await bumpLobbyVersion(room.id);
   const snapshot = await getRoomSnapshot(room.id, userId, "player");
+  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
   return { seatToken: token, role: "player", snapshot };
 }
 
@@ -341,7 +348,8 @@ export async function updatePlayerColour(
     throw error;
   }
 
-  await bumpLobbyVersion(room.id);
+  const lobbyVersion = await bumpLobbyVersion(room.id);
+  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
   return getRoomSnapshot(room.id, userId, "player");
 }
 
@@ -362,7 +370,8 @@ export async function updatePlayerReady(
     .eq("user_id", userId);
   if (error) throw error;
 
-  await bumpLobbyVersion(room.id);
+  const lobbyVersion = await bumpLobbyVersion(room.id);
+  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
   return getRoomSnapshot(room.id, userId, "player");
 }
 
@@ -405,7 +414,8 @@ export async function leaveLobbyRoom(room: RoomRow, userId: string): Promise<voi
     if (hostErr) throw hostErr;
   }
 
-  await bumpLobbyVersion(room.id);
+  const lobbyVersion = await bumpLobbyVersion(room.id);
+  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
 }
 
 export function buildRoomSnapshot(
@@ -431,6 +441,7 @@ export function buildRoomSnapshot(
       seat: p.seat,
       colour: p.colour,
       ready: p.ready,
+      missCount: p.miss_count ?? 0,
       state: p.state,
       rank: p.rank,
       isHost: p.user_id === room.host_id,

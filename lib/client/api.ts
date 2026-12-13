@@ -89,10 +89,14 @@ export async function joinRoomApi(code: string, displayName?: string) {
   return res;
 }
 
-export async function getRoomApi(code: string) {
+export async function getRoomApi(code: string, afterVersion?: number) {
   const normalized = code.trim().toUpperCase();
-  return apiFetch<{ snapshot: RoomSnapshot }>(
-    `/api/rooms/${encodeURIComponent(normalized)}`,
+  const query =
+    typeof afterVersion === "number" && afterVersion >= 0
+      ? `?afterVersion=${Math.floor(afterVersion)}`
+      : "";
+  return apiFetch<{ snapshot: RoomSnapshot; game: GamePayload | null }>(
+    `/api/rooms/${encodeURIComponent(normalized)}${query}`,
     { method: "GET", roomCode: normalized },
   );
 }
