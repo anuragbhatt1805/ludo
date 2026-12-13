@@ -546,7 +546,7 @@ export function Board({
                   aria-pressed={zoom === z}
                   className={`rounded px-2 py-0.5 font-semibold ${
                     zoom === z
-                      ? "bg-white text-[#5a0f1b]"
+                      ? "bg-white text-[#0f172a]"
                       : "bg-white/10 text-white hover:bg-white/20"
                   }`}
                 >
@@ -583,8 +583,8 @@ export function Board({
             {/* Interlocking board outer backing */}
             <polygon
               points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
-              fill="#3d0912"
-              stroke="#1e0409"
+              fill="#0f172a"
+              stroke="#020617"
               strokeWidth={6}
               strokeLinejoin="round"
             />
@@ -687,7 +687,7 @@ export function Board({
               cx={geom.center.x}
               cy={geom.center.y}
               r={state.houseCount <= 4 ? 22 : 24}
-              fill="#3d0912"
+              fill="#0f172a"
               stroke="#ffffff"
               strokeWidth={2}
             />
@@ -923,7 +923,7 @@ export function Board({
                           !usable
                             ? "cursor-not-allowed bg-white/5 text-white/35 line-through"
                             : active
-                              ? "bg-white text-[#5a0f1b]"
+                              ? "bg-white text-[#0f172a]"
                               : "bg-white/15 text-white hover:bg-white/25"
                         }`}
                       >
@@ -946,7 +946,7 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.pairMove)}
-                  className="flex-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#5a0f1b]"
+                  className="flex-1 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0f172a]"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
                 </button>
@@ -954,7 +954,7 @@ export function Board({
                   type="button"
                   disabled={busy}
                   onClick={() => triggerMove(pairChoice.singleMove)}
-                  className="flex-1 rounded-lg bg-[#a4161a] px-2.5 py-1.5 text-xs font-semibold text-white"
+                  className="flex-1 rounded-lg bg-[#4f46e5] px-2.5 py-1.5 text-xs font-semibold text-white"
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>

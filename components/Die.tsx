@@ -101,14 +101,14 @@ export function Die({
         className={`h-12 w-12 ${!rolling && value ? "animate-die-land" : ""}`}
       >
         {pips.map(([cx, cy], idx) => (
-          <circle key={idx} cx={cx} cy={cy} r={8.5} fill="#5a0f1b" />
+          <circle key={idx} cx={cx} cy={cy} r={8.5} fill="#0f172a" />
         ))}
         {!shownValue && (
           <text
             x="50"
             y="58"
             textAnchor="middle"
-            fill="#5a0f1b"
+            fill="#0f172a"
             fontSize="26"
             fontWeight="bold"
           >

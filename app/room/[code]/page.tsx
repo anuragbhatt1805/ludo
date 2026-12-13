@@ -216,7 +216,7 @@ export default function RoomPage() {
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="rounded-xl bg-white px-5 py-2.5 font-semibold text-[#5a0f1b]"
+          className="rounded-xl bg-white px-5 py-2.5 font-semibold text-[#0f172a]"
         >
           Back to Home
         </button>
@@ -225,7 +225,7 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[96vw] flex-col justify-center px-3 py-4 xl:max-w-[86vw]">
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-[96vw] flex-col justify-center px-3 py-3 xl:max-w-[86vw]">
       <EventAnimator
         events={gamePayload?.events ?? []}
         players={snapshot.players}

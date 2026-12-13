@@ -184,11 +184,11 @@ function SectionIcon({ id }: { id: string }): ReactNode {
       return (
         <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="4" fill="#ffffff" />
-          <circle cx="8.5" cy="8.5" r="1.6" fill="#5a0f1b" />
-          <circle cx="15.5" cy="8.5" r="1.6" fill="#5a0f1b" />
-          <circle cx="12" cy="12" r="1.6" fill="#5a0f1b" />
-          <circle cx="8.5" cy="15.5" r="1.6" fill="#5a0f1b" />
-          <circle cx="15.5" cy="15.5" r="1.6" fill="#5a0f1b" />
+          <circle cx="8.5" cy="8.5" r="1.6" fill="#0f172a" />
+          <circle cx="15.5" cy="8.5" r="1.6" fill="#0f172a" />
+          <circle cx="12" cy="12" r="1.6" fill="#0f172a" />
+          <circle cx="8.5" cy="15.5" r="1.6" fill="#0f172a" />
+          <circle cx="15.5" cy="15.5" r="1.6" fill="#0f172a" />
         </svg>
       );
     case "ghar-safe":
@@ -288,7 +288,7 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
       />
 
       {/* Right slider panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-white/20 bg-[#3a0912] text-white shadow-2xl">
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-white/20 bg-[#0f172a] text-white shadow-2xl">
         <header className="flex items-center justify-between border-b border-white/15 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <svg viewBox="0 0 24 24" className="h-6 w-6 text-amber-300" aria-hidden="true">
@@ -354,7 +354,7 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="rounded bg-[#a4161a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                            <span className="rounded bg-[#4f46e5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
                               {item.badge}
                             </span>
                           )}

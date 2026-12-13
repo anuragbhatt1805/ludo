@@ -272,7 +272,7 @@ export function AuthGate({
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-[#a4161a] px-4 py-2.5 font-semibold text-white transition hover:bg-[#ba181b] disabled:opacity-50"
+            className="w-full rounded-lg bg-[#4f46e5] px-4 py-2.5 font-semibold text-white transition hover:bg-[#6366f1] disabled:opacity-50"
           >
             {currentUser ? "Continue" : "Continue as Guest"}
           </button>
@@ -282,7 +282,7 @@ export function AuthGate({
               type="button"
               disabled={busy}
               onClick={handleGoogleAuth}
-              className="w-full rounded-lg border border-white/30 bg-white px-4 py-2.5 font-semibold text-[#5a0f1b] transition hover:bg-white/90 disabled:opacity-50"
+              className="w-full rounded-lg border border-white/30 bg-white px-4 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 disabled:opacity-50"
             >
               {currentUser?.isAnonymous
                 ? "Upgrade Guest with Google"

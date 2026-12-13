@@ -167,7 +167,7 @@ export function Lobby({
             className={`rounded-xl px-5 py-2.5 font-semibold transition disabled:opacity-50 ${
               self?.ready
                 ? "border border-white/30 bg-white/15 hover:bg-white/25"
-                : "bg-[#a4161a] text-white hover:bg-[#ba181b]"
+                : "bg-[#4f46e5] text-white hover:bg-[#6366f1]"
             }`}
           >
             {self?.ready ? "Cancel Ready" : "Mark Ready"}
@@ -180,7 +180,7 @@ export function Lobby({
                 <select
                   value={effectiveHouseCount}
                   onChange={(e) => setHouseCount(Number(e.target.value))}
-                  className="rounded-lg border border-white/25 bg-[#3b0811] px-2.5 py-1.5 text-white"
+                  className="rounded-lg border border-white/25 bg-[#0f172a] px-2.5 py-1.5 text-white"
                 >
                   {[4, 5, 6, 7, 8]
                     .filter((n) => n >= minHouses)
@@ -198,7 +198,7 @@ export function Lobby({
                 onClick={() =>
                   onStartGame && runAction(() => onStartGame(effectiveHouseCount))
                 }
-                className="rounded-xl bg-white px-5 py-2.5 font-semibold text-[#5a0f1b] transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-xl bg-white px-5 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Start Game
               </button>

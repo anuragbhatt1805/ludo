@@ -188,7 +188,7 @@ interface EventAnimatorProps {
 }
 
 const TONE_CLASSES: Record<ToastTemplate["tone"], string> = {
-  normal: "border-white/30 bg-[#a4161a]/95 text-white",
+  normal: "border-indigo-300/40 bg-indigo-950/95 text-white",
   info: "border-sky-300/45 bg-slate-900/95 text-sky-100",
   danger: "border-red-300/50 bg-red-950/95 text-red-100",
   gold: "border-amber-300/60 bg-amber-950/95 text-amber-100",

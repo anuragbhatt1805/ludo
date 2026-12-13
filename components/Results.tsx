@@ -45,7 +45,7 @@ export function Results({ room, onLeave }: ResultsProps) {
       <button
         type="button"
         onClick={onLeave}
-        className="mt-6 w-full rounded-xl bg-[#a4161a] px-4 py-3 font-semibold text-white transition hover:bg-[#ba181b]"
+        className="mt-6 w-full rounded-xl bg-[#4f46e5] px-4 py-3 font-semibold text-white transition hover:bg-[#6366f1]"
       >
         Leave Room
       </button>

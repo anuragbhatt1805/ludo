@@ -78,7 +78,7 @@ export function HomeFlow() {
             type="button"
             disabled={busy}
             onClick={handleCreateRoom}
-            className="w-full rounded-xl bg-[#a4161a] px-4 py-3 font-semibold text-white transition hover:bg-[#ba181b] disabled:opacity-50"
+            className="w-full rounded-xl bg-[#4f46e5] px-4 py-3 font-semibold text-white transition hover:bg-[#6366f1] disabled:opacity-50"
           >
             Create Private Room
           </button>
@@ -96,7 +96,7 @@ export function HomeFlow() {
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-white px-4 py-2.5 font-semibold text-[#5a0f1b] transition hover:bg-white/90 disabled:opacity-50"
+              className="rounded-xl bg-white px-4 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 disabled:opacity-50"
             >
               Join
             </button>

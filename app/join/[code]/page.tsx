@@ -14,7 +14,7 @@ export default async function JoinRoomPage({
   const normalizedCode = code.toUpperCase();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-4 py-10">
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-xl flex-col items-center justify-center px-4 py-8">
       <h1 className="mb-2 text-3xl font-bold">Join Room {normalizedCode}</h1>
       <p className="mb-6 text-sm text-white/75">
         Choose your display name and sign in to enter the lobby.

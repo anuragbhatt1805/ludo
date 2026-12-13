@@ -1,9 +1,26 @@
 import type { Metadata } from "next";
+import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
+import { BrandLogo } from "@/components/BrandLogo";
 import "./globals.css";
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Ludo — Private Room Online Ludo",
-  description: "Online custom Ludo for 2 to 8 players with pairs, bonus rolls, and live rooms.",
+  title: "Ludo Online — Private Room Tabletop Ludo",
+  description:
+    "Online custom Ludo for 2 to 8 players with pairs, bonus rolls, and live private rooms.",
 };
 
 export default function RootLayout({
@@ -12,8 +29,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${plusJakarta.variable} ${fredoka.variable}`}>
+      <body className="antialiased">
+        <header className="mx-auto flex w-full max-w-[96vw] items-center justify-end px-4 pt-3 xl:max-w-[86vw]">
+          <BrandLogo />
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
