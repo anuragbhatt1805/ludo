@@ -52,6 +52,12 @@ describe("EventAnimator contextual toast formatting", () => {
     );
     expect(timeout?.text).toBe("Riya timed out (3/5 misses)");
 
+    const left = buildToastForEvent(
+      { type: "player_removed", seat: 1, reason: "leave" },
+      players,
+    );
+    expect(left?.text).toBe("Riya left the room");
+
     const win = buildToastForEvent(
       { type: "win", seat: 0, finishOrder: [0, 1], removedOrder: [] },
       players,

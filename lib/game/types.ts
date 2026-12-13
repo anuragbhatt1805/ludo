@@ -65,7 +65,7 @@ export type GameEvent =
       reason: TurnEndReason;
     }
   | { type: "timeout"; seat: number; missCount: number }
-  | { type: "player_removed"; seat: number }
+  | { type: "player_removed"; seat: number; reason?: "leave" | "timeout" }
   | {
       type: "win";
       seat: number;

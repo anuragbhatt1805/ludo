@@ -952,7 +952,7 @@ export function Board({
                   <span>{p.displayName}</span>
                 </div>
                 <span className="text-xs text-white/60">
-                  {p.rank ? `#${p.rank}` : p.state === "removed" ? "Offline" : ""}
+                  {p.state === "removed" ? "Left" : p.rank ? `#${p.rank}` : ""}
                 </span>
               </li>
             ))}

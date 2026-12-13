@@ -280,7 +280,7 @@ export function applyTimeout(
       GHAR_PROGRESS,
     ];
     next.removedOrder.push(seat);
-    events.push({ type: "player_removed", seat });
+    events.push({ type: "player_removed", seat, reason: "timeout" });
   }
 
   endTurn(next, seat, "timeout", events);

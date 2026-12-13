@@ -36,7 +36,7 @@ export function Results({ room, onLeave }: ResultsProps) {
               <span className="font-medium">{player.displayName}</span>
             </div>
             <span className="text-xs uppercase tracking-wider text-white/60">
-              {player.state === "removed" ? "Removed" : "Finished"}
+              {player.state === "removed" ? "LEFT" : "Finished"}
             </span>
           </li>
         ))}

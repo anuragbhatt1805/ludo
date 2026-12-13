@@ -147,7 +147,10 @@ export function buildToastForEvent(
     }
     case "player_removed": {
       return {
-        text: `${nameOf(ev.seat)} was removed after 5 misses`,
+        text:
+          ev.reason === "leave"
+            ? `${nameOf(ev.seat)} left the room`
+            : `${nameOf(ev.seat)} was removed after 5 misses`,
         colour: colourOf(ev.seat),
         styleClass: "animate-ludo-shake",
         tone: "danger",
