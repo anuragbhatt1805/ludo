@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createRequestId, logEvent, sanitizeError } from "./logger";
 
 export type ApiErrorCode =
   | "NOT_SIGNED_IN"
@@ -28,16 +29,46 @@ export class ApiError extends Error {
   }
 }
 
-export function jsonError(err: unknown): NextResponse {
+export interface ErrorLogContext {
+  route?: string;
+  method?: string;
+}
+
+export function jsonError(
+  err: unknown,
+  context: ErrorLogContext = {},
+): NextResponse {
+  const requestId = createRequestId();
+
   if (err instanceof ApiError) {
+    logEvent(err.status >= 500 ? "error" : "warn", "api.error", {
+      requestId,
+      status: err.status,
+      code: err.code,
+      message: err.message,
+      ...context,
+    });
     return NextResponse.json(
-      { error: { code: err.code, message: err.message } },
+      { error: { code: err.code, message: err.message, requestId } },
       { status: err.status },
     );
   }
-  console.error("Unhandled API error:", err);
+
+  logEvent("error", "api.unhandled_error", {
+    requestId,
+    status: 500,
+    ...context,
+    error: sanitizeError(err),
+  });
+
   return NextResponse.json(
-    { error: { code: "INVALID_REQUEST", message: "Unexpected server error." } },
+    {
+      error: {
+        code: "INVALID_REQUEST",
+        message: "Unexpected server error.",
+        requestId,
+      },
+    },
     { status: 500 },
   );
 }

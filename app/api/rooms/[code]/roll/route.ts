@@ -27,6 +27,6 @@ export async function POST(
 
     return NextResponse.json(payload);
   } catch (err) {
-    return jsonError(err);
+    return jsonError(err, { route: "/api/rooms/[code]/roll", method: "POST" });
   }
 }

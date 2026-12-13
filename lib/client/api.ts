@@ -44,14 +44,18 @@ async function apiFetch<T>(
   });
 
   const data = (await res.json().catch(() => ({}))) as {
-    error?: { code?: string; message?: string };
+    error?: { code?: string; message?: string; requestId?: string };
   };
 
   if (!res.ok) {
+    const baseMsg = data.error?.message ?? "Request failed.";
+    const msg = data.error?.requestId
+      ? `${baseMsg} (ref: ${data.error.requestId})`
+      : baseMsg;
     throw new ClientApiError(
       res.status,
       data.error?.code ?? "REQUEST_FAILED",
-      data.error?.message ?? "Request failed.",
+      msg,
     );
   }
 

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqualText } from "@/lib/server/auth";
 import { ApiError, jsonError } from "@/lib/server/errors";
 import { runTickSweep } from "@/lib/server/expiry";
+import { logEvent } from "@/lib/server/logger";
 
 export async function POST(request: Request) {
   try {
@@ -16,8 +17,14 @@ export async function POST(request: Request) {
     }
 
     const summary = await runTickSweep();
+    if (summary.recovered || summary.expiredCount > 0) {
+      logEvent("info", "tick.sweep", {
+        route: "/api/internal/tick",
+        ...summary,
+      });
+    }
     return NextResponse.json({ ok: true, ...summary });
   } catch (err) {
-    return jsonError(err);
+    return jsonError(err, { route: "/api/internal/tick", method: "POST" });
   }
 }
