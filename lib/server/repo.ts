@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { PLAYER_COLOURS, type PlayerColour } from "@/lib/game/constants";
 import { generateSeatToken, verifySeatToken } from "./auth";
 import { ApiError } from "./errors";
-import { broadcastRoomSync } from "./realtime";
+import { scheduleRoomSync } from "./realtime";
 import { createAdminSupabaseClient } from "./supabase";
 
 const INVITE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -210,7 +210,7 @@ export async function joinRoom(
     const role: "player" | "viewer" =
       player.state === "removed" ? "viewer" : "player";
     const snapshot = await getRoomSnapshot(room.id, userId, role);
-    await broadcastRoomSync(room.id, {
+    scheduleRoomSync(room.id, {
       kind: room.status === "lobby" ? "lobby" : "state",
       lobbyVersion: snapshot.lobbyVersion,
     });
@@ -283,7 +283,7 @@ export async function joinRoom(
 
   const lobbyVersion = await bumpLobbyVersion(room.id);
   const snapshot = await getRoomSnapshot(room.id, userId, "player");
-  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
+  scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
   return { seatToken: token, role: "player", snapshot };
 }
 
@@ -291,7 +291,7 @@ export async function requireRoomMember(
   code: string,
   userId: string,
   seatToken: string | null,
-): Promise<{ room: RoomRow; player: RoomPlayerRow }> {
+): Promise<{ room: RoomRow; player: RoomPlayerRow; players: RoomPlayerRow[] }> {
   const admin = createAdminSupabaseClient();
   const normalized = normalizeInviteCode(code);
 
@@ -322,7 +322,7 @@ export async function requireRoomMember(
     );
   }
 
-  return { room: roomFields, player };
+  return { room: roomFields, player, players: playersRaw };
 }
 
 export async function updatePlayerColour(
@@ -349,8 +349,9 @@ export async function updatePlayerColour(
   }
 
   const lobbyVersion = await bumpLobbyVersion(room.id);
-  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
-  return getRoomSnapshot(room.id, userId, "player");
+  const snapshot = await getRoomSnapshot(room.id, userId, "player");
+  scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
+  return snapshot;
 }
 
 export async function updatePlayerReady(
@@ -371,8 +372,9 @@ export async function updatePlayerReady(
   if (error) throw error;
 
   const lobbyVersion = await bumpLobbyVersion(room.id);
-  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
-  return getRoomSnapshot(room.id, userId, "player");
+  const snapshot = await getRoomSnapshot(room.id, userId, "player");
+  scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
+  return snapshot;
 }
 
 export async function leaveLobbyRoom(room: RoomRow, userId: string): Promise<void> {
@@ -415,7 +417,7 @@ export async function leaveLobbyRoom(room: RoomRow, userId: string): Promise<voi
   }
 
   const lobbyVersion = await bumpLobbyVersion(room.id);
-  await broadcastRoomSync(room.id, { kind: "lobby", lobbyVersion });
+  scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
 }
 
 export function buildRoomSnapshot(
@@ -455,6 +457,28 @@ export function buildRoomSnapshot(
   };
 }
 
+export async function getRoomSnapshotFromLoaded(
+  room: RoomRow,
+  players: RoomPlayerRow[],
+  viewerUserId: string,
+  role: "player" | "viewer",
+): Promise<RoomSnapshot> {
+  const admin = createAdminSupabaseClient();
+  const userIds = players.map((p) => p.user_id);
+  if (userIds.length === 0) {
+    return buildRoomSnapshot(room, players, new Map(), viewerUserId, role);
+  }
+
+  const { data: profiles, error: profErr } = await admin
+    .from("profiles")
+    .select("user_id, display_name")
+    .in("user_id", userIds);
+  if (profErr) throw profErr;
+
+  const nameMap = new Map(profiles.map((p) => [p.user_id, p.display_name]));
+  return buildRoomSnapshot(room, players, nameMap, viewerUserId, role);
+}
+
 export async function getRoomSnapshot(
   roomId: string,
   viewerUserId: string,
@@ -471,13 +495,5 @@ export async function getRoomSnapshot(
   const { room_players: playersRaw, ...roomFields } = data as RoomRow & {
     room_players: RoomPlayerRow[];
   };
-  const userIds = playersRaw.map((p) => p.user_id);
-  const { data: profiles, error: profErr } = await admin
-    .from("profiles")
-    .select("user_id, display_name")
-    .in("user_id", userIds);
-  if (profErr) throw profErr;
-
-  const nameMap = new Map(profiles.map((p) => [p.user_id, p.display_name]));
-  return buildRoomSnapshot(roomFields, playersRaw, nameMap, viewerUserId, role);
+  return getRoomSnapshotFromLoaded(roomFields, playersRaw, viewerUserId, role);
 }

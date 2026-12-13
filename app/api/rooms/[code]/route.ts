@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireVerifiedUser } from "@/lib/server/auth";
 import { jsonError } from "@/lib/server/errors";
-import { getGamePayloadSince } from "@/lib/server/game-service";
-import { getRoomSnapshot, requireRoomMember } from "@/lib/server/repo";
+import { getGamePayloadSinceFromLoaded } from "@/lib/server/game-service";
+import { getRoomSnapshotFromLoaded, requireRoomMember } from "@/lib/server/repo";
 
 export async function GET(
   request: Request,
@@ -12,12 +12,21 @@ export async function GET(
     const { code } = await context.params;
     const user = await requireVerifiedUser();
     const seatToken = request.headers.get("x-seat-token");
-    const { room, player } = await requireRoomMember(code, user.id, seatToken);
+    const { room, player, players } = await requireRoomMember(
+      code,
+      user.id,
+      seatToken,
+    );
     const role: "player" | "viewer" =
       player.state === "removed" ? "viewer" : "player";
 
     if (room.status === "lobby") {
-      const snapshot = await getRoomSnapshot(room.id, user.id, role);
+      const snapshot = await getRoomSnapshotFromLoaded(
+        room,
+        players,
+        user.id,
+        role,
+      );
       return NextResponse.json({ snapshot, game: null });
     }
 
@@ -26,8 +35,9 @@ export async function GET(
     const afterVersion =
       Number.isFinite(rawAfter) && rawAfter >= 0 ? Math.floor(rawAfter) : 0;
 
-    const game = await getGamePayloadSince(
-      room.id,
+    const game = await getGamePayloadSinceFromLoaded(
+      room,
+      players,
       user.id,
       role,
       afterVersion,

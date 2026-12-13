@@ -17,7 +17,7 @@ import { rollDie } from "./dice";
 import { processExpiredRoom } from "./expiry";
 import { computeFinalRanks } from "./ranks";
 import { enforceRateLimit } from "./rate-limit";
-import { broadcastRoomSync } from "./realtime";
+import { scheduleRoomSync } from "./realtime";
 import {
   buildRoomSnapshot,
   bumpLobbyVersion,
@@ -132,37 +132,54 @@ export async function startRoomGame(
   };
   const deadlineAt = new Date(Date.now() + TURN_TIMEOUT_MS).toISOString();
 
-  const { error: roomUpdErr } = await admin
-    .from("rooms")
-    .update({
-      house_count: houseCount,
-      status: "playing",
-      lobby_version: Number(room.lobby_version) + 1,
-    })
-    .eq("id", room.id)
-    .eq("status", "lobby");
-  if (roomUpdErr) throw roomUpdErr;
+  const updatedLobbyVersion = Number(room.lobby_version) + 1;
+  const userIds = players.map((p) => p.user_id);
 
-  const { error: stateErr } = await admin.from("game_states").insert({
-    room_id: room.id,
-    version: 1,
-    state: initialState,
-    turn_seat: initialState.turnSeat,
-    deadline_at: deadlineAt,
-  });
-  if (stateErr) throw stateErr;
+  const [roomOutcome, stateOutcome, eventOutcome, profilesOutcome] =
+    await Promise.all([
+      admin
+        .from("rooms")
+        .update({
+          house_count: houseCount,
+          status: "playing",
+          lobby_version: updatedLobbyVersion,
+        })
+        .eq("id", room.id)
+        .eq("status", "lobby"),
+      admin.from("game_states").insert({
+        room_id: room.id,
+        version: 1,
+        state: initialState,
+        turn_seat: initialState.turnSeat,
+        deadline_at: deadlineAt,
+      }),
+      admin.from("game_events").insert({
+        room_id: room.id,
+        version: 1,
+        seq: 0,
+        type: openingEvent.type,
+        payload: openingEvent,
+      }),
+      admin.from("profiles").select("user_id, display_name").in("user_id", userIds),
+    ]);
 
-  const { error: eventErr } = await admin.from("game_events").insert({
-    room_id: room.id,
-    version: 1,
-    seq: 0,
-    type: openingEvent.type,
-    payload: openingEvent,
-  });
-  if (eventErr) throw eventErr;
+  if (roomOutcome.error) throw roomOutcome.error;
+  if (stateOutcome.error) throw stateOutcome.error;
+  if (eventOutcome.error) throw eventOutcome.error;
+  if (profilesOutcome.error) throw profilesOutcome.error;
 
-  const snapshot = await getRoomSnapshot(room.id, userId, "player");
-  await broadcastRoomSync(room.id, {
+  const nameMap = new Map(
+    profilesOutcome.data.map((p) => [p.user_id as string, p.display_name as string]),
+  );
+  const startedRoom: RoomRow = {
+    ...room,
+    house_count: houseCount,
+    status: "playing",
+    lobby_version: updatedLobbyVersion,
+  };
+  const snapshot = buildRoomSnapshot(startedRoom, players, nameMap, userId, "player");
+
+  scheduleRoomSync(room.id, {
     kind: "state",
     version: 1,
     lobbyVersion: snapshot.lobbyVersion,
@@ -201,55 +218,110 @@ export async function getGamePayload(
   };
 }
 
-export async function getGamePayloadSince(
-  roomId: string,
+export async function getGamePayloadSinceFromLoaded(
+  room: RoomRow,
+  players: RoomPlayerRow[],
   viewerUserId: string,
   role: "player" | "viewer",
   afterVersion: number,
 ): Promise<GamePayload> {
   const admin = createAdminSupabaseClient();
-  const { data: initialGs, error: stateErr } = await admin
-    .from("game_states")
-    .select("*")
-    .eq("room_id", roomId)
-    .single();
-  if (stateErr) throw stateErr;
+  const safeAfter = Math.max(0, Math.floor(afterVersion));
+  const userIds = players.map((p) => p.user_id);
 
-  let typed = initialGs as GameStateRow;
+  const [stateOutcome, profilesOutcome, initialEventsOutcome] =
+    await Promise.all([
+      admin.from("game_states").select("*").eq("room_id", room.id).single(),
+      userIds.length > 0
+        ? admin.from("profiles").select("user_id, display_name").in("user_id", userIds)
+        : Promise.resolve({ data: [], error: null }),
+      safeAfter > 0
+        ? admin
+            .from("game_events")
+            .select("version, payload")
+            .eq("room_id", room.id)
+            .gt("version", safeAfter)
+            .order("version", { ascending: true })
+            .order("seq", { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+  if (stateOutcome.error) throw stateOutcome.error;
+  if (profilesOutcome.error) throw profilesOutcome.error;
+  if (initialEventsOutcome.error) throw initialEventsOutcome.error;
+
+  let typed = stateOutcome.data as GameStateRow;
+  let currentRoom = room;
+  let currentPlayers = players;
+  let eventRows = (initialEventsOutcome.data ?? []) as Array<{
+    version: number;
+    payload: GameEvent;
+  }>;
+
   if (typed.deadline_at && Date.parse(typed.deadline_at) <= Date.now()) {
-    const expired = await processExpiredRoom(roomId);
+    const expired = await processExpiredRoom(room.id);
     if (expired) {
-      const { data: refreshed, error: refErr } = await admin
-        .from("game_states")
-        .select("*")
-        .eq("room_id", roomId)
-        .single();
-      if (refErr) throw refErr;
-      typed = refreshed as GameStateRow;
+      const [refreshedStateOutcome, refreshedRoomOutcome, refreshedEventsOutcome] =
+        await Promise.all([
+          admin.from("game_states").select("*").eq("room_id", room.id).single(),
+          admin
+            .from("rooms")
+            .select("*, room_players(*)")
+            .eq("id", room.id)
+            .single(),
+          safeAfter > 0
+            ? admin
+                .from("game_events")
+                .select("version, payload")
+                .eq("room_id", room.id)
+                .gt("version", safeAfter)
+                .order("version", { ascending: true })
+                .order("seq", { ascending: true })
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+
+      if (refreshedStateOutcome.error) throw refreshedStateOutcome.error;
+      if (refreshedRoomOutcome.error) throw refreshedRoomOutcome.error;
+      if (refreshedEventsOutcome.error) throw refreshedEventsOutcome.error;
+
+      typed = refreshedStateOutcome.data as GameStateRow;
+      const { room_players: playersRaw, ...roomFields } =
+        refreshedRoomOutcome.data as RoomRow & {
+          room_players: RoomPlayerRow[];
+        };
+      currentRoom = roomFields;
+      currentPlayers = playersRaw;
+      eventRows = (refreshedEventsOutcome.data ?? []) as Array<{
+        version: number;
+        payload: GameEvent;
+      }>;
     }
   }
 
   const currentVersion = Number(typed.version);
-  const safeAfter = Math.max(0, Math.floor(afterVersion));
-  const shouldFetchEvents = safeAfter > 0 && currentVersion > safeAfter;
+  const events =
+    safeAfter > 0 && currentVersion > safeAfter
+      ? eventRows
+          .filter((r) => Number(r.version) <= currentVersion)
+          .map((r) => r.payload)
+      : [];
 
-  const [eventsOutcome, snapshot] = await Promise.all([
-    shouldFetchEvents
-      ? admin
-          .from("game_events")
-          .select("payload")
-          .eq("room_id", roomId)
-          .gt("version", safeAfter)
-          .lte("version", currentVersion)
-          .order("version", { ascending: true })
-          .order("seq", { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
-    getRoomSnapshot(roomId, viewerUserId, role),
-  ]);
-
-  if (eventsOutcome.error) throw eventsOutcome.error;
-  const events = (eventsOutcome.data ?? []).map(
-    (r) => r.payload as GameEvent,
+  const nameMap = new Map(
+    (profilesOutcome.data ?? []).map((p) => [
+      p.user_id as string,
+      p.display_name as string,
+    ]),
+  );
+  const effectiveRole: "player" | "viewer" =
+    currentPlayers.find((p) => p.user_id === viewerUserId)?.state === "removed"
+      ? "viewer"
+      : role;
+  const snapshot = buildRoomSnapshot(
+    currentRoom,
+    currentPlayers,
+    nameMap,
+    viewerUserId,
+    effectiveRole,
   );
 
   return {
@@ -412,7 +484,7 @@ async function commitLoadedAction(
     "player",
   );
 
-  await broadcastRoomSync(room.id, {
+  scheduleRoomSync(room.id, {
     kind: "state",
     version: committedVersion,
   });
@@ -687,7 +759,7 @@ export async function leaveActiveGame(
 
   const nextVersion = Number(typed.version) + 1;
   const lobbyVersion = await bumpLobbyVersion(room.id);
-  await broadcastRoomSync(room.id, {
+  scheduleRoomSync(room.id, {
     kind: "state",
     version: nextVersion,
     lobbyVersion,

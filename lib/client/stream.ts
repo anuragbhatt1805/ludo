@@ -28,7 +28,7 @@ export interface RoomRealtimeHandle {
   disconnect: () => void;
 }
 
-const CONNECTED_FALLBACK_MS = 10_000;
+const CONNECTED_FALLBACK_MS = 30_000;
 const DISCONNECTED_RETRY_MS = 2_500;
 const DEADLINE_GRACE_MS = 300;
 
@@ -93,6 +93,12 @@ export function connectRoomRealtime(
       ? CONNECTED_FALLBACK_MS
       : DISCONNECTED_RETRY_MS;
     fallbackTimer = setInterval(() => {
+      if (
+        typeof document !== "undefined" &&
+        document.visibilityState === "hidden"
+      ) {
+        return;
+      }
       void performSync();
     }, intervalMs);
   }

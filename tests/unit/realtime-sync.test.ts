@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { broadcastRoomSync } from "@/lib/server/realtime";
+import { broadcastRoomSync, scheduleRoomSync } from "@/lib/server/realtime";
 
-describe("broadcastRoomSync", () => {
+describe("realtime room sync", () => {
   it("resolves cleanly when Supabase environment variables are absent", async () => {
     const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const prevSecret = process.env.SUPABASE_SECRET_KEY;
@@ -15,6 +15,13 @@ describe("broadcastRoomSync", () => {
           version: 2,
         }),
       ).resolves.toBeUndefined();
+
+      expect(() =>
+        scheduleRoomSync("00000000-0000-0000-0000-000000000001", {
+          kind: "lobby",
+          lobbyVersion: 3,
+        }),
+      ).not.toThrow();
     } finally {
       if (prevUrl !== undefined) process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
       if (prevSecret !== undefined) process.env.SUPABASE_SECRET_KEY = prevSecret;

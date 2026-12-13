@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { createAdminSupabaseClient } from "./supabase";
 
 export interface RoomSyncSignal {
@@ -46,5 +47,18 @@ export async function broadcastRoomSync(
     }
   } finally {
     void admin.removeChannel(channel);
+  }
+}
+
+/**
+ * Schedules `broadcastRoomSync` after the HTTP response is sent (via Next.js `after()`)
+ * so action callers receive their committed state immediately, falling back cleanly
+ * when invoked outside a Next.js request scope (e.g. unit/integration tests).
+ */
+export function scheduleRoomSync(roomId: string, signal: RoomSyncSignal): void {
+  try {
+    after(() => broadcastRoomSync(roomId, signal));
+  } catch {
+    void broadcastRoomSync(roomId, signal);
   }
 }

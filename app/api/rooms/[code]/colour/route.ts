@@ -11,10 +11,12 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { code } = await context.params;
-    const user = await requireVerifiedUser();
+    const [user, body] = await Promise.all([
+      requireVerifiedUser(),
+      parseJsonBody(request, colourSchema),
+    ]);
     const seatToken = request.headers.get("x-seat-token");
     const { room } = await requireRoomMember(code, user.id, seatToken);
-    const body = await parseJsonBody(request, colourSchema);
     const snapshot = await updatePlayerColour(room, user.id, body.colour);
 
     return NextResponse.json({ snapshot });
