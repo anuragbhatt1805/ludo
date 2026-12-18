@@ -12,6 +12,28 @@ interface LobbyBoardPreviewProps {
   houseCount: number;
   youUserId: string;
   size?: "showcase" | "lobby";
+  onSelectColour?: (colour: PlayerColour) => void;
+  disabled?: boolean;
+}
+
+export interface PreviewHouseDetail {
+  colour: PlayerColour;
+  player: LobbyPlayerView | null;
+}
+
+export function isHouseColourSelectable(params: {
+  detail: PreviewHouseDetail;
+  usedColours: Set<PlayerColour>;
+  hasHandler: boolean;
+  disabled?: boolean;
+}): boolean {
+  const { detail, usedColours, hasHandler, disabled = false } = params;
+  return (
+    hasHandler &&
+    !disabled &&
+    detail.player === null &&
+    !usedColours.has(detail.colour)
+  );
 }
 
 export function assignPreviewHouses(
@@ -29,44 +51,55 @@ export function assignPreviewHouses(
   return assignHouses(seats, safeHouses);
 }
 
+export function buildPreviewHouseDetails(
+  players: LobbyPlayerView[],
+  houseCount: number,
+): {
+  byHouse: Map<number, PreviewHouseDetail>;
+  usedColours: Set<PlayerColour>;
+} {
+  const safeHouses = Math.max(4, Math.min(8, Math.max(houseCount, players.length)));
+  const mapping = assignPreviewHouses(players, safeHouses);
+  const byHouse = new Map<number, PreviewHouseDetail>();
+  const usedColours = new Set<PlayerColour>();
+
+  for (const p of players) {
+    const h = mapping[String(p.seat)];
+    if (h !== undefined) {
+      usedColours.add(p.colour);
+      byHouse.set(h, { colour: p.colour, player: p });
+    }
+  }
+
+  const freeColours = PLAYER_COLOURS.filter((c) => !usedColours.has(c));
+  let nextIdx = 0;
+  for (let h = 0; h < safeHouses; h += 1) {
+    if (!byHouse.has(h)) {
+      const colour =
+        freeColours[nextIdx] ?? PLAYER_COLOURS[h % PLAYER_COLOURS.length]!;
+      nextIdx += 1;
+      byHouse.set(h, { colour, player: null });
+    }
+  }
+
+  return { byHouse, usedColours };
+}
+
 export function LobbyBoardPreview({
   players,
   houseCount,
   youUserId,
   size = "showcase",
+  onSelectColour,
+  disabled = false,
 }: LobbyBoardPreviewProps) {
   const safeHouses = Math.max(4, Math.min(8, Math.max(houseCount, players.length)));
   const geom = useMemo(() => buildBoardGeometry(safeHouses), [safeHouses]);
 
-  const houseDetails = useMemo(() => {
-    const mapping = assignPreviewHouses(players, safeHouses);
-    const byHouse = new Map<
-      number,
-      { colour: PlayerColour; player: LobbyPlayerView | null }
-    >();
-    const usedColours = new Set<PlayerColour>();
-
-    for (const p of players) {
-      const h = mapping[String(p.seat)];
-      if (h !== undefined) {
-        usedColours.add(p.colour);
-        byHouse.set(h, { colour: p.colour, player: p });
-      }
-    }
-
-    const freeColours = PLAYER_COLOURS.filter((c) => !usedColours.has(c));
-    let nextIdx = 0;
-    for (let h = 0; h < safeHouses; h += 1) {
-      if (!byHouse.has(h)) {
-        const colour =
-          freeColours[nextIdx] ?? PLAYER_COLOURS[h % PLAYER_COLOURS.length]!;
-        nextIdx += 1;
-        byHouse.set(h, { colour, player: null });
-      }
-    }
-
-    return byHouse;
-  }, [players, safeHouses]);
+  const { byHouse: houseDetails, usedColours } = useMemo(
+    () => buildPreviewHouseDetails(players, safeHouses),
+    [players, safeHouses],
+  );
 
   const tokenRadius = Math.round(geom.cellSize * 0.36);
 
@@ -100,15 +133,64 @@ export function LobbyBoardPreview({
           const isYou = player?.userId === youUserId;
           const outerPts = ghar.outerPolygon.map((p) => `${p.x},${p.y}`).join(" ");
           const innerPts = ghar.innerPolygon.map((p) => `${p.x},${p.y}`).join(" ");
+          const canSelect = Boolean(
+            info &&
+              isHouseColourSelectable({
+                detail: info,
+                usedColours,
+                hasHandler: Boolean(onSelectColour),
+                disabled,
+              }),
+          );
+
+          const triggerSelect = () => {
+            if (canSelect && info && onSelectColour) {
+              onSelectColour(info.colour);
+            }
+          };
 
           return (
-            <g key={`preview-ghar-${ghar.houseIndex}`}>
+            <g
+              key={`preview-ghar-${ghar.houseIndex}`}
+              role={canSelect ? "button" : undefined}
+              tabIndex={canSelect ? 0 : undefined}
+              aria-label={
+                canSelect ? `Choose ${meta.label} colour` : undefined
+              }
+              aria-disabled={
+                onSelectColour && !canSelect && !isYou ? true : undefined
+              }
+              onClick={canSelect ? triggerSelect : undefined}
+              onKeyDown={
+                canSelect
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        triggerSelect();
+                      }
+                    }
+                  : undefined
+              }
+              className={
+                canSelect
+                  ? "group cursor-pointer focus:outline-none"
+                  : onSelectColour && player && !isYou
+                    ? "cursor-not-allowed"
+                    : undefined
+              }
+            >
+              {canSelect && <title>{`Click to choose ${meta.label}`}</title>}
               <polygon
                 points={outerPts}
                 fill={hex}
                 stroke={isYou ? "#fbbf24" : "#1e293b"}
                 strokeWidth={isYou ? 4 : 2}
                 strokeLinejoin="round"
+                className={
+                  canSelect
+                    ? "transition-[filter] group-hover:brightness-110 group-focus-visible:brightness-110"
+                    : undefined
+                }
               />
               <polygon
                 points={innerPts}
@@ -174,31 +256,49 @@ export function LobbyBoardPreview({
                   </text>
                 </g>
               ) : (
-                <g
-                  transform={`translate(${ghar.nameplatePos.x}, ${ghar.nameplatePos.y}) rotate(${ghar.nameplateAngleDeg})`}
-                >
-                  <rect
-                    x={-42}
-                    y={-10}
-                    width={84}
-                    height={20}
-                    rx={2}
-                    fill="var(--bg-surface)"
-                    stroke="var(--border-board)"
-                    strokeWidth={1.2}
-                  />
-                  <text
-                    x={0}
-                    y={3.5}
-                    textAnchor="middle"
-                    fill="var(--ink-muted)"
-                    fontSize="9.5"
-                    fontWeight="600"
-                    letterSpacing="0.4"
-                  >
-                    OPEN SEAT
-                  </text>
-                </g>
+                (() => {
+                  const openLabel = canSelect
+                    ? `PICK ${meta.label.toUpperCase()}`
+                    : "OPEN SEAT";
+                  const pillW = Math.max(84, openLabel.length * 6.8 + 16);
+                  return (
+                    <g
+                      transform={`translate(${ghar.nameplatePos.x}, ${ghar.nameplatePos.y}) rotate(${ghar.nameplateAngleDeg})`}
+                    >
+                      <rect
+                        x={-pillW / 2}
+                        y={-10}
+                        width={pillW}
+                        height={20}
+                        rx={2}
+                        fill="var(--bg-surface)"
+                        stroke="var(--border-board)"
+                        strokeWidth={1.2}
+                        className={
+                          canSelect
+                            ? "transition-colors group-hover:fill-[var(--ink-primary)] group-hover:stroke-[var(--ink-primary)]"
+                            : undefined
+                        }
+                      />
+                      <text
+                        x={0}
+                        y={3.5}
+                        textAnchor="middle"
+                        fill="var(--ink-muted)"
+                        fontSize="9.5"
+                        fontWeight="600"
+                        letterSpacing="0.4"
+                        className={
+                          canSelect
+                            ? "transition-colors group-hover:fill-[var(--bg-surface)]"
+                            : undefined
+                        }
+                      >
+                        {openLabel}
+                      </text>
+                    </g>
+                  );
+                })()
               )}
             </g>
           );

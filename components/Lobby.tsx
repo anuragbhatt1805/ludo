@@ -129,7 +129,14 @@ export function Lobby({
             houseCount={effectiveHouseCount}
             youUserId={snapshot.you.userId}
             size="lobby"
+            onSelectColour={(colour) => {
+              void runAction(() => onSelectColour(colour));
+            }}
+            disabled={busy}
           />
+          <p className="mt-3 text-center text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+            Click any open home on the board or pick a colour on the right
+          </p>
         </section>
 
         {/* Right: Swiss Editorial Staging Column */}
