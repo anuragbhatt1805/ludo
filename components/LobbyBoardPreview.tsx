@@ -72,16 +72,16 @@ export function LobbyBoardPreview({
     <div className="relative flex flex-col items-center">
       <svg
         viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
-        className="mx-auto aspect-square w-full max-w-[min(86vw,440px)] drop-shadow-[0_22px_50px_rgba(2,6,23,0.85)] lg:max-w-[520px] select-none"
+        className="mx-auto aspect-square w-full max-w-[min(86vw,440px)] select-none lg:max-w-[520px]"
         role="img"
         aria-label={`Live preview of ${safeHouses}-house board showing seated players`}
       >
         {/* Outer tabletop board border */}
         <polygon
           points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="#0f172a"
-          stroke="#020617"
-          strokeWidth={6}
+          fill="#171512"
+          stroke="#171512"
+          strokeWidth={5}
           strokeLinejoin="round"
         />
 
@@ -143,21 +143,21 @@ export function LobbyBoardPreview({
                 >
                   <rect
                     x={-Math.max(ghar.nameplateWidth / 2, 58)}
-                    y={-14}
+                    y={-13}
                     width={Math.max(ghar.nameplateWidth, 116)}
-                    height={28}
-                    rx={14}
+                    height={26}
+                    rx={2}
                     fill={hex}
-                    stroke={isYou ? "#fbbf24" : "#0f172a"}
-                    strokeWidth={isYou ? 2.8 : 1.8}
+                    stroke={isYou ? "#171512" : "#171512"}
+                    strokeWidth={isYou ? 2.6 : 1.5}
                   />
                   <text
                     x={0}
-                    y={4.5}
+                    y={4}
                     textAnchor="middle"
                     fill={meta.contrastHex}
-                    fontSize="12.5"
-                    fontWeight="800"
+                    fontSize="12"
+                    fontWeight="700"
                   >
                     {player.displayName === "You"
                       ? "You"
@@ -173,25 +173,24 @@ export function LobbyBoardPreview({
                 >
                   <rect
                     x={-42}
-                    y={-11}
+                    y={-10}
                     width={84}
-                    height={22}
-                    rx={11}
-                    fill="#0f172a"
-                    fillOpacity={0.85}
-                    stroke="rgba(255,255,255,0.22)"
+                    height={20}
+                    rx={2}
+                    fill="#F9F7F2"
+                    stroke="#D6D0C4"
                     strokeWidth={1.2}
-                    strokeDasharray="3 2"
                   />
                   <text
                     x={0}
                     y={3.5}
                     textAnchor="middle"
-                    fill="#cbd5e1"
-                    fontSize="10"
+                    fill="#6B655D"
+                    fontSize="9.5"
                     fontWeight="600"
+                    letterSpacing="0.4"
                   >
-                    Open Seat
+                    OPEN SEAT
                   </text>
                 </g>
               )}

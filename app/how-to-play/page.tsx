@@ -3,78 +3,98 @@ import type { Metadata } from "next";
 import { AdSlot } from "@/components/AdSlot";
 
 export const metadata: Metadata = {
-  title: "How to Play — Ludo Online",
+  title: "How to Play — Ludo",
   description:
     "Learn the rules of Ludo Online: 4 to 8 house boards, leaving Ghar on 6, pair movement, safe stars, bonus rolls, and captures.",
 };
 
 export default function HowToPlayPage() {
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-3xl flex-col px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto min-h-[calc(100dvh-3.75rem)] max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E1D9] pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            How to Play Ludo Online
-          </h1>
-          <p className="mt-1 text-sm text-white/75">
-            Custom 4 to 8 house rules, pair stacks, bonus rolls, and captures.
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+            Rulebook &amp; Edition Notes
           </p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#171512] sm:text-5xl">
+            How to Play Ludo
+          </h1>
         </div>
         <Link
           href="/"
-          className="rounded-xl bg-[#4f46e5] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6366f1]"
+          className="border border-[#171512] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2]"
         >
-          Back to Lobby
+          Back to Table
         </Link>
       </div>
 
-      <div className="space-y-5 text-sm leading-relaxed text-white/85">
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-lg font-bold text-white">1. Room Setup &amp; Turn Order</h2>
-          <p className="mt-2">
+      <div className="divide-y divide-[#E5E1D9] text-[15px] leading-relaxed text-[#6B655D]">
+        <section className="py-7">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+            01 · Assembly
+          </p>
+          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+            Room Setup &amp; Turn Order
+          </h2>
+          <p className="mt-3">
             Up to 8 players join a private room via an 8-character invite code or link.
-            The host selects a board size between 4 and 8 houses (at least as many houses
-            as seated players). Before play begins, an opening roll-off decides who goes
-            first, then turns rotate clockwise around the board.
+            The host selects a board geometry between 4 and 8 houses (at least as many
+            houses as seated players). An opening roll-off decides the first player, and
+            turns proceed clockwise around the board.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-lg font-bold text-white">2. Leaving Ghar &amp; Bonus Rolls</h2>
-          <p className="mt-2">
-            Every player starts with 4 tokens in their Ghar (home yard). Roll a{" "}
-            <strong className="text-white">6</strong> to bring a token out onto your
-            coloured starting square. Rolling a 6 grants an instant bonus roll, and you
-            keep rolling while 6s appear—until three consecutive 6s occur.
+        <section className="py-7">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+            02 · Opening &amp; Momentum
           </p>
-          <p className="mt-2">
-            Capturing an opponent token or landing cleanly in the center Goal also awards
-            an immediate bonus roll.
+          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+            Leaving Ghar &amp; Bonus Rolls
+          </h2>
+          <p className="mt-3">
+            Each player begins with 4 tokens in their Ghar. Roll a{" "}
+            <strong className="font-semibold text-[#171512]">6</strong> to move a token
+            onto your coloured starting square. Rolling a 6 awards an immediate bonus
+            roll, continuing until a non-6 appears or three consecutive 6s occur.
+          </p>
+          <p className="mt-3">
+            Capturing an opponent or reaching Goal with an exact roll also grants an
+            extra roll added to any remaining unused dice.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-lg font-bold text-white">3. Stacked Pair Movement</h2>
-          <p className="mt-2">
+        <section className="py-7">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+            03 · Formations
+          </p>
+          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+            Stacked Pair Movement
+          </h2>
+          <p className="mt-3">
             When two or more of your tokens occupy the same square and you hold an even
-            number (2, 4, or 6), you may choose <strong className="text-white">Pair</strong>{" "}
+            number (2, 4, or 6), choose <strong className="font-semibold text-[#171512]">Pair</strong>{" "}
             to advance two tokens together by half the die value (1, 2, or 3 squares), or{" "}
-            <strong className="text-white">Single</strong> to move one token the full
-            distance.
+            <strong className="font-semibold text-[#171512]">Single</strong> to advance one
+            token the full distance.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-lg font-bold text-white">4. Captures, Safe Squares &amp; Goal</h2>
-          <p className="mt-2">
-            Starting squares and ★ Star squares are safe—no captures can happen there.
-            On regular track squares, a lone moving token captures a lone opponent token
-            and sends it back to its Ghar. Pairs cannot be captured by single tokens; only
-            an opponent Pair can capture a Pair.
+        <section className="py-7">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+            04 · Captures &amp; Victory
           </p>
-          <p className="mt-2">
-            An exact roll (or exact half-roll for a Pair) is required to enter the Goal.
-            The first player to move all 4 tokens into Goal wins 1st place.
+          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+            Safe Squares, Captures &amp; Goal
+          </h2>
+          <p className="mt-3">
+            Starting squares and ★ Star squares are protected sanctuaries. On standard
+            squares, a lone token captures a lone opponent token and returns it to its
+            Ghar. Pairs resist single attackers and can only be captured by an opponent
+            Pair.
+          </p>
+          <p className="mt-3">
+            Exact movement is required to enter the center Goal. The first player to place
+            all 4 tokens in Goal claims 1st place.
           </p>
         </section>
       </div>
@@ -82,7 +102,7 @@ export default function HowToPlayPage() {
       <AdSlot
         slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME}
         format="horizontal"
-        className="mt-6 w-full"
+        className="mt-4 w-full"
       />
     </main>
   );

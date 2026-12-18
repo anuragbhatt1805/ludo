@@ -49,80 +49,75 @@ const SHOWCASE_PLAYERS: LobbyPlayerView[] = [
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] w-full max-w-6xl flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-8">
-      <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-[1.05fr_430px] lg:gap-12">
-        {/* Left: Tabletop Board Showcase (Desktop) */}
-        <section className="hidden flex-col items-center lg:flex" aria-label="Board preview">
-          <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/75">
-            <span className="rounded-full border border-white/15 bg-slate-950/70 px-3 py-1">
-              4 to 8 Houses
-            </span>
-            <span className="rounded-full border border-white/15 bg-slate-950/70 px-3 py-1">
-              2 to 8 Players
-            </span>
-            <Link
-              href="/how-to-play"
-              className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 text-amber-200 transition hover:bg-amber-500/25"
-            >
-              ? Rules &amp; Guide
-            </Link>
-          </div>
-
-          <LobbyBoardPreview
-            players={SHOWCASE_PLAYERS}
-            houseCount={4}
-            youUserId="demo-you"
-          />
-        </section>
-
-        {/* Right: Title & Play Controls */}
-        <section className="mx-auto flex w-full max-w-md flex-col items-center">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-slate-950/80 shadow-xl lg:hidden">
-            <svg viewBox="0 0 64 64" className="h-10 w-10" aria-hidden="true">
-              <rect x="6" y="6" width="24" height="24" rx="5" fill="#ef233c" />
-              <rect x="34" y="6" width="24" height="24" rx="5" fill="#16a34a" />
-              <rect x="6" y="34" width="24" height="24" rx="5" fill="#0ea5e9" />
-              <rect x="34" y="34" width="24" height="24" rx="5" fill="#facc15" />
-              <rect x="20" y="20" width="24" height="24" rx="6" fill="#ffffff" stroke="#0f172a" strokeWidth="2.5" />
-              <circle cx="32" cy="32" r="3" fill="#dc2626" />
-            </svg>
-          </div>
-
-          <h1 className="text-center text-4xl font-bold tracking-tight sm:text-5xl">
-            Ludo
-          </h1>
-          <p className="mb-5 mt-2 text-center text-sm text-white/80 sm:text-base">
-            Gather friends on custom boards with stacked pairs, safe stars, and live turns.
+    <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] w-full max-w-6xl flex-col justify-between px-4 py-8 sm:px-8 sm:py-12">
+      <div className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        {/* Left Swiss Column: Editorial Title & Live Board Figure */}
+        <section className="flex flex-col">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+            Private Rooms · 2 to 8 Players · 4 to 8 Houses
           </p>
 
-          <div className="mb-4 flex items-center gap-2 lg:hidden">
+          <h1 className="mt-3 text-5xl font-semibold leading-[1.02] tracking-tight text-[#171512] sm:text-6xl">
+            Ludo
+          </h1>
+
+          <p className="mt-4 max-w-md text-base leading-relaxed text-[#6B655D]">
+            A classic tabletop race reimagined for custom polygonal boards,
+            stacked pair moves, safe star sanctuaries, and unhurried private
+            matches.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-4 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
             <Link
               href="/how-to-play"
-              className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+              className="border-b border-[#171512] pb-0.5 transition hover:text-[#6B655D] hover:border-[#6B655D]"
             >
-              ? Rules &amp; How to Play
+              Read Rules &amp; Guide
             </Link>
+            <span className="text-[#E5E1D9]" aria-hidden="true">
+              /
+            </span>
+            <span className="text-[#6B655D]">Real-Time Table Sync</span>
           </div>
 
+          <figure className="mt-8 hidden border-t border-[#E5E1D9] pt-8 lg:block">
+            <LobbyBoardPreview
+              players={SHOWCASE_PLAYERS}
+              houseCount={4}
+              youUserId="demo-you"
+            />
+            <figcaption className="mt-4 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-[#6B655D]">
+              <span>Fig. 01 — Four-House Standard Layout</span>
+              <span>Scalable up to Eight Houses</span>
+            </figcaption>
+          </figure>
+        </section>
+
+        {/* Right Swiss Column: Player Entry & Table Controls */}
+        <section className="w-full lg:border-l lg:border-[#E5E1D9] lg:pl-12">
           <HomeFlow />
         </section>
       </div>
 
-      <AdSlot
-        slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME}
-        format="horizontal"
-        className="mt-8 w-full max-w-2xl"
-      />
+      <div className="mt-12 space-y-6">
+        <AdSlot
+          slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME}
+          format="horizontal"
+          className="mx-auto w-full max-w-3xl"
+        />
 
-      <footer className="mt-8 flex items-center gap-4 text-xs text-white/60">
-        <Link href="/how-to-play" className="underline-offset-4 hover:text-white hover:underline">
-          How to Play
-        </Link>
-        <span aria-hidden="true">·</span>
-        <Link href="/privacy" className="underline-offset-4 hover:text-white hover:underline">
-          Privacy Policy
-        </Link>
-      </footer>
+        <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E1D9] pt-5 text-[11px] uppercase tracking-[0.16em] text-[#6B655D]">
+          <span>Ludo — Editorial Tabletop Edition</span>
+          <div className="flex items-center gap-6">
+            <Link href="/how-to-play" className="transition hover:text-[#171512]">
+              How to Play
+            </Link>
+            <Link href="/privacy" className="transition hover:text-[#171512]">
+              Privacy Policy
+            </Link>
+          </div>
+        </footer>
+      </div>
     </main>
   );
 }

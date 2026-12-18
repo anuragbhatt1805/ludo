@@ -188,10 +188,10 @@ interface EventAnimatorProps {
 }
 
 const TONE_CLASSES: Record<ToastTemplate["tone"], string> = {
-  normal: "border-indigo-300/40 bg-indigo-950/95 text-white",
-  info: "border-sky-300/45 bg-slate-900/95 text-sky-100",
-  danger: "border-red-300/50 bg-red-950/95 text-red-100",
-  gold: "border-amber-300/60 bg-amber-950/95 text-amber-100",
+  normal: "border-[#171512] bg-white text-[#171512]",
+  info: "border-[#D8D3C8] bg-[#FAF8F4] text-[#171512]",
+  danger: "border-[#991b1b] bg-[#FEF2F2] text-[#7f1d1d]",
+  gold: "border-[#171512] bg-[#171512] text-[#F9F7F2]",
 };
 
 export function EventAnimator({ events, players }: EventAnimatorProps) {
@@ -245,14 +245,14 @@ export function EventAnimator({ events, players }: EventAnimatorProps) {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-2 z-40 flex flex-col items-center gap-1.5 px-3 sm:top-4 sm:gap-2 sm:px-4"
+      className="pointer-events-none fixed inset-x-0 top-3 z-40 flex flex-col items-center gap-1.5 px-3 sm:top-4 sm:gap-2 sm:px-4"
     >
       {toasts.map((t) => (
         <div
           key={t.id}
-          className={`flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border px-3 py-1 text-center text-xs font-semibold shadow-lg sm:px-4 sm:py-1.5 sm:text-sm ${TONE_CLASSES[t.tone]} ${t.styleClass}`}
+          className={`flex max-w-[calc(100vw-1.5rem)] items-center gap-2 border px-4 py-1.5 text-center text-xs font-medium tracking-wide shadow-sm sm:text-sm ${TONE_CLASSES[t.tone]} ${t.styleClass}`}
         >
-          {t.colour && <PlayerSymbol colour={t.colour} size={16} />}
+          {t.colour && <PlayerSymbol colour={t.colour} size={15} />}
           <span className="leading-snug">{t.text}</span>
         </div>
       ))}

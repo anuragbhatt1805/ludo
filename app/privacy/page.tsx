@@ -2,66 +2,70 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Ludo Online",
+  title: "Privacy Policy — Ludo",
   description:
     "Privacy policy covering guest and Google sign-in accounts, gameplay sessions, security verification, and Google AdSense advertising.",
 };
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-3xl flex-col px-4 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto min-h-[calc(100dvh-3.75rem)] max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E1D9] pb-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+            Legal &amp; Disclosures
+          </p>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#171512] sm:text-5xl">
             Privacy Policy
           </h1>
-          <p className="mt-1 text-sm text-white/75">
-            How Ludo Online handles player sessions, game rooms, and ads.
-          </p>
         </div>
         <Link
           href="/"
-          className="rounded-xl bg-[#4f46e5] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6366f1]"
+          className="border border-[#171512] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2]"
         >
-          Back to Home
+          Back Home
         </Link>
       </div>
 
-      <div className="space-y-4 text-sm leading-relaxed text-white/85">
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-base font-bold text-white">1. Accounts &amp; Display Names</h2>
-          <p className="mt-2">
-            You can play as a guest with a temporary anonymous session and display name,
-            or sign in with Google OAuth to preserve match history and recover active
-            seats across reloads. Private room records and match state are cleaned up
-            automatically after matches conclude.
+      <div className="divide-y divide-[#E5E1D9] text-[15px] leading-relaxed text-[#6B655D]">
+        <section className="py-7">
+          <h2 className="text-xl font-semibold text-[#171512]">
+            1. Accounts &amp; Display Names
+          </h2>
+          <p className="mt-2.5">
+            You may participate as a guest using a temporary anonymous session and display
+            name, or sign in via Google OAuth to preserve match history and recover active
+            seats across page reloads. Room state records are removed automatically after
+            matches conclude.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-base font-bold text-white">2. Bot Protection &amp; Reliability</h2>
-          <p className="mt-2">
-            Guest sign-in may use Cloudflare Turnstile to protect game servers from
-            automated abuse. Minimal operational telemetry and request IDs may be logged
-            to diagnose server errors.
+        <section className="py-7">
+          <h2 className="text-xl font-semibold text-[#171512]">
+            2. Security &amp; Reliability
+          </h2>
+          <p className="mt-2.5">
+            Guest sign-in may use Cloudflare Turnstile to prevent automated abuse. Minimal
+            operational logs and request identifiers are stored to diagnose errors.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/15 bg-black/25 p-5 shadow-xl">
-          <h2 className="text-base font-bold text-white">3. Advertising (Google AdSense)</h2>
-          <p className="mt-2">
-            To help cover server and hosting costs, website views may display third-party
-            advertisements served by Google AdSense. Google and its partners may use
-            cookies or device identifiers to serve personalized or non-personalized ads
-            based on your prior visits to this or other websites.
+        <section className="py-7">
+          <h2 className="text-xl font-semibold text-[#171512]">
+            3. Advertising (Google AdSense)
+          </h2>
+          <p className="mt-2.5">
+            To help offset server and database hosting costs, desktop and lobby views may
+            display advertisements served by Google AdSense. Google and its partners may
+            use cookies or device identifiers to serve ads based on prior visits.
           </p>
-          <p className="mt-2">
-            You may manage or opt out of personalized advertising at any time via{" "}
+          <p className="mt-2.5">
+            Manage or opt out of personalized ads at{" "}
             <a
               href="https://adssettings.google.com"
               target="_blank"
               rel="noreferrer"
-              className="text-indigo-300 underline hover:text-indigo-200"
+              className="border-b border-[#171512] text-[#171512] transition hover:opacity-70"
             >
               Google Ads Settings
             </a>

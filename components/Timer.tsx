@@ -44,28 +44,28 @@ export function Timer({ deadlineAt, serverTime, activeLabel }: TimerProps) {
 
   return (
     <div
-      className="flex items-center gap-2.5"
+      className="flex items-center gap-3"
       aria-label={`Turn timer for ${activeLabel}: ${secondsLeft} seconds`}
     >
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/40 ring-1 ring-white/10">
+      <div className="h-[3px] flex-1 overflow-hidden bg-[#E5E1D9]">
         <div
-          className={`h-full rounded-full transition-all duration-200 ${
+          className={`h-full transition-all duration-200 ${
             urgent
-              ? "animate-pulse bg-gradient-to-r from-red-500 to-rose-400"
+              ? "bg-[#991b1b]"
               : warning
-                ? "bg-gradient-to-r from-amber-500 to-yellow-300"
-                : "bg-gradient-to-r from-emerald-500 to-teal-300"
+                ? "bg-[#b45309]"
+                : "bg-[#171512]"
           }`}
           style={{ width: `${pct}%` }}
         />
       </div>
       <span
-        className={`min-w-[2.25rem] text-right font-mono text-xs font-extrabold ${
+        className={`min-w-[2.25rem] text-right font-display text-lg font-semibold tabular-nums ${
           urgent
-            ? "text-red-300"
+            ? "text-[#991b1b]"
             : warning
-              ? "text-amber-300"
-              : "text-emerald-200"
+              ? "text-[#b45309]"
+              : "text-[#171512]"
         }`}
       >
         {secondsLeft}s

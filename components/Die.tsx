@@ -69,9 +69,9 @@ export function MiniDieFace({
         y="4"
         width="92"
         height="92"
-        rx="22"
-        fill={muted ? "#334155" : active ? "#fef08a" : "#ffffff"}
-        stroke={active ? "#f59e0b" : muted ? "#475569" : "#cbd5e1"}
+        rx="8"
+        fill={muted ? "#EFECE5" : active ? "#171512" : "#FFFFFF"}
+        stroke={muted ? "#D6D0C4" : "#171512"}
         strokeWidth="6"
       />
       {pips.map(([cx, cy], idx) => (
@@ -80,7 +80,17 @@ export function MiniDieFace({
           cx={cx}
           cy={cy}
           r={10}
-          fill={muted ? "#94a3b8" : value === 6 ? "#dc2626" : "#0f172a"}
+          fill={
+            muted
+              ? "#9A9389"
+              : active
+                ? value === 6
+                  ? "#FACC15"
+                  : "#F9F7F2"
+                : value === 6
+                  ? "#991b1b"
+                  : "#171512"
+          }
         />
       ))}
     </svg>
@@ -131,19 +141,14 @@ export function Die({
             ? "Roll die"
             : `Die showing ${value ?? "none"}`
       }
-      className={`group relative flex h-16 w-16 shrink-0 touch-manipulation items-center justify-center rounded-2xl border border-white/80 bg-gradient-to-br from-white via-slate-50 to-slate-200 transition sm:h-[72px] sm:w-[72px] ${
+      className={`group relative flex h-16 w-16 shrink-0 touch-manipulation items-center justify-center border-2 bg-white transition sm:h-[72px] sm:w-[72px] ${
         rolling
-          ? "animate-die-roll shadow-[0_0_24px_rgba(251,191,36,0.7)] ring-4 ring-amber-300"
+          ? "animate-die-roll border-[#171512] ring-2 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2]"
           : canRoll && !busy
-            ? "shadow-[0_5px_0_0_#94a3b8,0_10px_25px_rgba(251,191,36,0.45)] ring-4 ring-amber-300/90 hover:-translate-y-0.5 hover:ring-amber-200 active:translate-y-[3px] active:shadow-[0_2px_0_0_#94a3b8]"
-            : "opacity-90 shadow-[0_4px_0_0_#64748b,0_8px_16px_rgba(2,6,23,0.45)]"
+            ? "border-[#171512] ring-2 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2] hover:bg-[#FAF8F4] active:translate-y-[1px]"
+            : "border-[#D8D3C8] bg-[#FAF8F4]"
       }`}
     >
-      {/* Subtle bevel highlight */}
-      <span
-        className="pointer-events-none absolute inset-x-2 top-1 h-1.5 rounded-full bg-white/80"
-        aria-hidden="true"
-      />
       <svg
         key={rolling ? "rolling" : `settled-${value ?? "none"}`}
         viewBox="0 0 100 100"
@@ -155,18 +160,18 @@ export function Die({
             cx={cx}
             cy={cy}
             r={9}
-            fill={isSix ? "#dc2626" : "#0f172a"}
+            fill={isSix ? "#991b1b" : "#171512"}
           />
         ))}
         {!shownValue && (
           <text
             x="50"
-            y="57"
+            y="56"
             textAnchor="middle"
-            fill={canRoll ? "#4338ca" : "#64748b"}
-            fontSize={canRoll ? "22" : "24"}
-            fontWeight="900"
-            letterSpacing="0.8"
+            fill={canRoll ? "#171512" : "#9A9389"}
+            fontSize={canRoll ? "20" : "22"}
+            fontWeight="700"
+            letterSpacing="2"
           >
             {canRoll ? "ROLL" : "—"}
           </text>

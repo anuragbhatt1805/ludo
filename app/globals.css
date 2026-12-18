@@ -1,27 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --bg-surface: #0b1120;
-  --bg-panel: #131c33;
-  --accent-primary: #4f46e5;
-  --accent-primary-hover: #6366f1;
-  --die-white: #ffffff;
+  --bg-surface: #F9F7F2;
+  --bg-panel: #FFFFFF;
+  --ink-primary: #171512;
+  --ink-muted: #6B655D;
+  --border-hairline: #E5E1D9;
+  --die-white: #FFFFFF;
 }
 
 body {
   background-color: var(--bg-surface);
-  background-image:
-    radial-gradient(circle at 50% 24%, rgba(56, 189, 248, 0.1) 0%, transparent 48%),
-    radial-gradient(circle at 50% 35%, #172542 0%, #0b1326 58%, #060914 100%),
-    repeating-linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.015) 0px,
-      rgba(255, 255, 255, 0.015) 1px,
-      transparent 1px,
-      transparent 14px
-    );
-  color: #f8fafc;
-  font-family: var(--font-sans), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink-primary);
+  font-family: var(--font-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
   margin: 0;
   min-height: 100vh;
 }
@@ -30,7 +21,7 @@ h1,
 h2,
 h3,
 .font-display {
-  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
 }
 
 @keyframes ludo-pop {

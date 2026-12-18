@@ -236,23 +236,27 @@ export default function RoomPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-2xl items-center justify-center px-4">
-        <p className="text-white/80">Loading room {code}…</p>
+      <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-2xl items-center justify-center px-4">
+        <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          Loading room {code}…
+        </p>
       </main>
     );
   }
 
   if (!snapshot) {
     return (
-      <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-2xl font-bold">Cannot Enter Room {code}</h1>
-        <p className="rounded-lg bg-red-950/70 px-4 py-2 text-sm text-red-200">
+      <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
+        <h1 className="text-3xl font-semibold text-[#171512]">
+          Cannot Enter Room {code}
+        </h1>
+        <p className="border border-[#991b1b]/35 bg-[#991b1b]/5 px-4 py-2.5 text-sm text-[#7f1d1d]">
           {error ?? "Room unavailable."}
         </p>
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="rounded-xl bg-white px-5 py-2.5 font-semibold text-[#0f172a]"
+          className="bg-[#171512] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F9F7F2] transition hover:bg-[#2E2A25]"
         >
           Back to Home
         </button>
@@ -261,18 +265,18 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] w-full max-w-7xl flex-col justify-start px-2.5 pb-4 pt-1 sm:px-4 lg:justify-center">
+    <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] w-full max-w-6xl flex-col justify-start px-3 pb-6 pt-3 sm:px-8 lg:justify-center">
       <EventAnimator
         events={gamePayload?.events ?? []}
         players={snapshot.players}
       />
-      <div className="mb-1.5 flex items-center justify-end text-[11px] text-white/55">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-0.5">
+      <div className="mb-2 flex items-center justify-end text-[10px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+        <span className="inline-flex items-center gap-2">
           <span
-            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400" : "animate-pulse bg-amber-400"}`}
+            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-[#16a34a]" : "animate-pulse bg-[#b45309]"}`}
             aria-hidden="true"
           />
-          {connected ? "Connected" : "Reconnecting…"}
+          {connected ? "Live Sync" : "Reconnecting…"}
         </span>
       </div>
 

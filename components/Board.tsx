@@ -674,21 +674,15 @@ export function Board({
     : "#6366f1";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
-      {/* Board on felt tabletop (no outer SaaS card) */}
-      <div className="flex w-full flex-col items-center lg:w-auto">
-        <div className="mb-2 flex w-full max-w-[min(94vw,70dvh)] flex-wrap items-center justify-between gap-2 text-xs lg:w-[min(60vw,82dvh)] lg:max-w-[760px]">
-          <div className="flex items-center gap-2">
+    <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
+      {/* Board on warm ivory paper */}
+      <div className="flex w-full flex-col items-center lg:flex-1">
+        <div className="mb-4 flex w-full max-w-[min(94vw,70dvh)] flex-wrap items-center justify-between gap-2 border-b border-[#E5E1D9] pb-3 text-xs lg:w-[min(58vw,80dvh)] lg:max-w-[740px]">
+          <div className="flex items-center gap-2.5">
             {state.phase !== "finished" && (
-              <span
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-semibold shadow-sm backdrop-blur-sm ${
-                  isMyTurn
-                    ? "border-amber-300/45 bg-amber-400/15 text-amber-100"
-                    : "border-white/15 bg-slate-950/65 text-white/85"
-                }`}
-              >
+              <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
                 <span
-                  className="h-2.5 w-2.5 rounded-full ring-2 ring-white/40"
+                  className="h-2.5 w-2.5 border border-[#171512]"
                   style={{ backgroundColor: activeColourHex }}
                   aria-hidden="true"
                 />
@@ -697,28 +691,27 @@ export function Board({
                     ? "Spectating"
                     : isMyTurn
                       ? state.phase === "rolling"
-                        ? "Your Turn · Roll!"
+                        ? "Your Turn · Roll"
                         : "Your Turn · Move"
                       : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
                 </span>
               </span>
             )}
-            <span className="hidden rounded-full border border-white/10 bg-slate-950/55 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-white/65 sm:inline-block">
-              #{room.inviteCode}
+            <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[#6B655D] sm:inline-block">
+              · Room {room.inviteCode}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="flex touch-manipulation items-center gap-1 rounded-full border border-amber-300/40 bg-amber-500/15 px-3 py-1 font-semibold text-amber-100 transition hover:bg-amber-500/25"
+              className="touch-manipulation border border-[#E5E1D9] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:border-[#171512]"
             >
-              <span aria-hidden="true">?</span>
-              <span>Rules</span>
+              Rules
             </button>
             <div
-              className="flex items-center rounded-full border border-white/15 bg-slate-950/65 p-0.5"
+              className="flex items-center border border-[#E5E1D9] bg-white"
               role="group"
               aria-label="Board zoom"
             >
@@ -728,10 +721,10 @@ export function Board({
                   type="button"
                   onClick={() => setZoom(z)}
                   aria-pressed={zoom === z}
-                  className={`touch-manipulation rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                  className={`touch-manipulation px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] transition ${
                     zoom === z
-                      ? "bg-white text-[#0f172a]"
-                      : "text-white/75 hover:text-white"
+                      ? "bg-[#171512] text-[#F9F7F2]"
+                      : "text-[#6B655D] hover:text-[#171512]"
                   }`}
                 >
                   {z}x
@@ -742,7 +735,7 @@ export function Board({
               type="button"
               onClick={handleLeaveClick}
               disabled={leaving}
-              className="touch-manipulation rounded-full border border-red-400/35 bg-red-950/65 px-3 py-1 font-semibold text-red-100 transition hover:bg-red-900/75 disabled:opacity-50"
+              className="touch-manipulation border border-[#E5E1D9] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#7f1d1d] transition hover:border-[#991b1b] disabled:opacity-45"
             >
               Leave
             </button>
@@ -750,7 +743,7 @@ export function Board({
         </div>
         <div
           ref={boardScrollRef}
-          className="max-h-[70dvh] w-full overflow-auto rounded-2xl sm:max-h-[78dvh] lg:max-h-[86dvh]"
+          className="max-h-[70dvh] w-full overflow-auto sm:max-h-[78dvh] lg:max-h-[84dvh]"
         >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
@@ -766,8 +759,8 @@ export function Board({
             }
             className={`${
               zoom === 1
-                ? "mx-auto aspect-square w-full max-w-[min(94vw,70dvh)] drop-shadow-[0_22px_50px_rgba(2,6,23,0.8)] lg:w-[min(60vw,82dvh)] lg:max-w-[760px]"
-                : "drop-shadow-[0_22px_50px_rgba(2,6,23,0.8)]"
+                ? "mx-auto aspect-square w-full max-w-[min(94vw,70dvh)] lg:w-[min(58vw,80dvh)] lg:max-w-[740px]"
+                : ""
             } block h-auto select-none`}
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
@@ -775,9 +768,9 @@ export function Board({
             {/* Interlocking board outer backing */}
             <polygon
               points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
-              fill="#0f172a"
-              stroke="#020617"
-              strokeWidth={6}
+              fill="#171512"
+              stroke="#171512"
+              strokeWidth={5}
               strokeLinejoin="round"
             />
 
@@ -837,17 +830,17 @@ export function Board({
                         y={-13}
                         width={ghar.nameplateWidth}
                         height={26}
-                        rx={8}
+                        rx={2}
                         fill={hex}
-                        stroke={isActiveTurn ? "#fbbf24" : "#1e293b"}
+                        stroke={isActiveTurn ? "#171512" : "#171512"}
                         strokeWidth={isActiveTurn ? 3 : 1.5}
                       />
                       <text
                         x={0}
-                        y={5}
+                        y={4.5}
                         textAnchor="middle"
                         fill={meta.contrastHex}
-                        fontSize="13"
+                        fontSize="12.5"
                         fontWeight="700"
                       >
                         {info.player.displayName.slice(0, 14)}
@@ -879,7 +872,7 @@ export function Board({
               cx={geom.center.x}
               cy={geom.center.y}
               r={state.houseCount <= 4 ? 17 : 18}
-              fill="#0f172a"
+              fill="#171512"
               stroke="#ffffff"
               strokeWidth={1.8}
             />
@@ -1112,34 +1105,37 @@ export function Board({
         </div>
       </div>
 
-      {/* Side Tabletop Dock: Felt Dice Tray & Player Nameplates */}
-      <aside className="flex w-full flex-col gap-3 sm:gap-3.5 lg:w-80">
-        {/* Felt Dice Tray */}
-        <div className="sticky bottom-2 z-30 flex flex-col gap-3 rounded-2xl border border-white/15 bg-slate-950/90 p-3.5 shadow-[0_18px_40px_rgba(2,6,23,0.75)] backdrop-blur-md lg:static lg:bg-slate-950/75">
-          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              {activePlayer && (
-                <PlayerSymbol colour={activePlayer.colour} size={18} />
-              )}
-              <span className="truncate text-sm font-bold text-white">
-                {isViewer
-                  ? "Viewer Mode"
-                  : isMyTurn
-                    ? "Your Turn"
-                    : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
+      {/* Side Editorial Column: Active Turn, Die & Standings */}
+      <aside className="flex w-full flex-col gap-6 lg:w-80 lg:border-l lg:border-[#E5E1D9] lg:pl-8">
+        {/* Turn & Die Control Block */}
+        <div className="sticky bottom-0 z-30 flex flex-col gap-4 border-t border-[#E5E1D9] bg-[#F9F7F2]/95 px-2 py-3.5 backdrop-blur-sm lg:static lg:border-t-0 lg:border-b lg:bg-transparent lg:px-0 lg:pb-6 lg:pt-0">
+          <div className="space-y-2 border-b border-[#E5E1D9] pb-3.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+                Active Turn
               </span>
+              <div className="flex items-center gap-2">
+                {activePlayer && (
+                  <PlayerSymbol colour={activePlayer.colour} size={15} />
+                )}
+                <span className="truncate font-display text-lg font-semibold text-[#171512]">
+                  {isViewer
+                    ? "Spectating"
+                    : isMyTurn
+                      ? "Your Turn"
+                      : activePlayer?.displayName ?? "Opponent"}
+                </span>
+              </div>
             </div>
-            <div className="w-28 shrink-0">
-              <Timer
-                key={deadlineAt ?? "no-deadline"}
-                deadlineAt={deadlineAt}
-                serverTime={serverTime}
-                activeLabel={activePlayer?.displayName ?? "current player"}
-              />
-            </div>
+            <Timer
+              key={deadlineAt ?? "no-deadline"}
+              deadlineAt={deadlineAt}
+              serverTime={serverTime}
+              activeLabel={activePlayer?.displayName ?? "current player"}
+            />
           </div>
 
-          <div className="flex items-center gap-3.5 lg:flex-col">
+          <div className="flex items-center gap-4 lg:flex-col lg:py-1">
             <Die
               value={lastDie}
               canRoll={isMyTurn && state.phase === "rolling"}
@@ -1151,33 +1147,34 @@ export function Board({
               }}
             />
 
-            <div className="min-w-0 flex-1 space-y-2 lg:w-full lg:flex-none lg:text-center">
-              <p className="text-left text-xs font-medium text-white/80 lg:text-center">
+            <div className="min-w-0 flex-1 space-y-2.5 lg:w-full lg:flex-none lg:text-center">
+              <p className="text-left text-xs text-[#6B655D] lg:text-center">
                 {isRolling
                   ? "Rolling die…"
                   : state.phase === "rolling"
                     ? isMyTurn
                       ? (
                         <>
-                          <span className="sm:hidden">Tap the die to roll!</span>
+                          <span className="sm:hidden">Tap the die to roll.</span>
                           <span className="hidden sm:inline">
-                            Tap die or press{" "}
-                            <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                            Click die or press{" "}
+                            <kbd className="border border-[#D8D3C8] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#171512]">
                               Space
-                            </kbd>
+                            </kbd>{" "}
+                            to roll.
                           </span>
                         </>
                       )
-                      : `Waiting on ${activePlayer?.displayName ?? "player"}…`
+                      : `Waiting for ${activePlayer?.displayName ?? "player"}…`
                     : state.phase === "moving"
                       ? isMyTurn
-                        ? "Tap a glowing token on the board"
-                        : "Choosing a move…"
-                      : "Match finished!"}
+                        ? "Select a highlighted token on the board."
+                        : "Choosing next move…"
+                      : "Match concluded."}
               </p>
 
               {(state.sequence.length > 0 || state.pending.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2 lg:justify-center">
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#E5E1D9] pt-2.5 lg:justify-center">
                   {state.pending.length > 0 ? (
                     state.pending.map((n, i) => {
                       const usable = usableNumbers.includes(n);
@@ -1192,11 +1189,11 @@ export function Board({
                             setPreferredNumber(n);
                             setPairChoice(null);
                           }}
-                          className={`touch-manipulation rounded-lg p-0.5 transition ${
+                          className={`touch-manipulation p-0.5 transition ${
                             !usable
-                              ? "cursor-not-allowed opacity-45"
+                              ? "cursor-not-allowed opacity-40"
                               : active
-                                ? "ring-2 ring-amber-300 scale-105"
+                                ? "ring-1 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2]"
                                 : "opacity-80 hover:opacity-100"
                           }`}
                         >
@@ -1204,14 +1201,14 @@ export function Board({
                             value={n}
                             active={active && usable}
                             muted={!usable}
-                            size={30}
+                            size={28}
                           />
                         </button>
                       );
                     })
                   ) : (
                     state.sequence.map((n, i) => (
-                      <MiniDieFace key={i} value={n} size={26} />
+                      <MiniDieFace key={i} value={n} size={24} />
                     ))
                   )}
                 </div>
@@ -1220,9 +1217,9 @@ export function Board({
           </div>
 
           {pairChoice && (
-            <div className="w-full space-y-2 rounded-xl border border-amber-300/45 bg-amber-500/15 p-2.5 sm:p-3">
-              <p className="text-xs font-bold text-amber-100">
-                Stacked Tokens — Choose Move ({pairChoice.pairMove.number}):
+            <div className="w-full space-y-2.5 border border-[#171512] bg-white p-3">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+                Stacked Tokens · Choose ({pairChoice.pairMove.number})
               </p>
               <div className="flex gap-2">
                 <button
@@ -1233,7 +1230,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.pairMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-[#0f172a] shadow-[0_3px_0_0_#cbd5e1] transition active:translate-y-[1px]"
+                  className="flex-1 touch-manipulation bg-[#171512] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F9F7F2] transition hover:bg-[#2E2A25]"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
                 </button>
@@ -1245,7 +1242,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.singleMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation rounded-xl bg-[#4f46e5] px-2.5 py-2 text-xs font-bold text-white shadow-[0_3px_0_0_#312e81] transition active:translate-y-[1px]"
+                  className="flex-1 touch-manipulation border border-[#171512] bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2]"
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>
@@ -1254,7 +1251,7 @@ export function Board({
           )}
 
           {allLegalMoves.length > 0 && (
-            <div className="hidden w-full flex-wrap justify-center gap-1.5 border-t border-white/10 pt-2 sm:flex">
+            <div className="hidden w-full flex-wrap justify-center gap-1.5 border-t border-[#E5E1D9] pt-2.5 sm:flex">
               {allLegalMoves.slice(0, 8).map((m, idx) => (
                 <button
                   key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
@@ -1265,84 +1262,81 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(m)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="touch-manipulation rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90 transition hover:border-amber-300/60 hover:bg-white/20"
+                  className="touch-manipulation border border-[#D8D3C8] bg-white px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em] text-[#171512] transition hover:border-[#171512]"
                 >
                   {m.mode === "pair"
                     ? `Pair #${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
-                    : `Token #${m.tokenIds[0]! + 1} (${m.number})`}
+                    : `T${m.tokenIds[0]! + 1} (${m.number})`}
                 </button>
               ))}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="w-full rounded-xl bg-red-950/85 px-3 py-2 text-xs text-red-200">
+            <p role="alert" className="w-full border border-[#991b1b]/35 bg-[#991b1b]/5 px-3 py-2 text-xs text-[#7f1d1d]">
               {error}
             </p>
           )}
         </div>
 
-        {/* Tabletop Player Nameplates */}
-        <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-1">
-          {room.players.map((p) => {
-            const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
-            const isSelf = p.userId === room.you.userId;
-            const isRemoved = p.state === "removed";
-            const misses = p.missCount ?? 0;
-            const summary = summarizePlayerTokens(
-              state.tokens[String(p.seat)],
-              state.houseCount,
-            );
-            const colourHex = COLOUR_META[p.colour].hex;
+        {/* Editorial Players Roster */}
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+            <span>Players</span>
+            <span>Progress</span>
+          </div>
+          <ul className="grid grid-cols-1 divide-y divide-[#E5E1D9] text-sm sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 lg:grid-cols-1 lg:divide-y">
+            {room.players.map((p) => {
+              const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
+              const isSelf = p.userId === room.you.userId;
+              const isRemoved = p.state === "removed";
+              const misses = p.missCount ?? 0;
+              const summary = summarizePlayerTokens(
+                state.tokens[String(p.seat)],
+                state.houseCount,
+              );
+              const colourHex = COLOUR_META[p.colour].hex;
 
-            return (
-              <li
-                key={p.userId}
-                className={`relative overflow-hidden rounded-xl border px-3 py-2.5 backdrop-blur-sm transition ${
-                  isTurn
-                    ? "border-amber-300/60 bg-slate-900/90 shadow-[0_0_20px_rgba(251,191,36,0.2)]"
-                    : isRemoved
-                      ? "border-white/5 bg-slate-950/45 opacity-60"
-                      : "border-white/10 bg-slate-950/70"
-                }`}
-              >
-                <span
-                  className="absolute inset-y-0 left-0 w-1.5"
-                  style={{ backgroundColor: colourHex }}
-                  aria-hidden="true"
-                />
-                <div className="flex items-center justify-between gap-2 pl-1.5">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <PlayerSymbol colour={p.colour} size={18} />
-                    <span className="truncate font-bold text-white">
+              return (
+                <li
+                  key={p.userId}
+                  className={`flex items-center justify-between gap-2 py-3 transition ${
+                    isTurn
+                      ? "border-l-2 border-[#171512] pl-3"
+                      : isRemoved
+                        ? "opacity-45"
+                        : ""
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <PlayerSymbol colour={p.colour} size={17} />
+                    <span className="truncate font-medium text-[#171512]">
                       {p.displayName}
                     </span>
                     {isSelf && (
-                      <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
-                        You
+                      <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#6B655D]">
+                        (You)
                       </span>
                     )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-2">
                     {misses > 0 && !isRemoved && !p.rank && (
                       <span
                         title={`${misses} of 5 consecutive timeouts before removal`}
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                          misses >= 3
-                            ? "bg-red-500/25 text-red-200"
-                            : "bg-amber-500/20 text-amber-200"
+                        className={`text-[10px] font-semibold uppercase tracking-[0.1em] ${
+                          misses >= 3 ? "text-[#991b1b]" : "text-[#b45309]"
                         }`}
                       >
                         {misses}/5
                       </span>
                     )}
                     {isRemoved ? (
-                      <span className="rounded-full bg-red-950/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-200">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#7f1d1d]">
                         Left
                       </span>
                     ) : p.rank ? (
-                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-[#0f172a]">
+                      <span className="font-display text-base font-semibold text-[#171512]">
                         #{p.rank}
                       </span>
                     ) : (
@@ -1362,17 +1356,17 @@ export function Board({
                                     ? "On Board"
                                     : "In Ghar"
                             }
-                            className="inline-block h-2.5 w-2.5 rounded-full border"
+                            className="inline-block h-2.5 w-2.5 border"
                             style={
                               stage === "goal"
                                 ? {
-                                    backgroundColor: "#facc15",
-                                    borderColor: "#ffffff",
+                                    backgroundColor: "#171512",
+                                    borderColor: "#171512",
                                   }
                                 : stage === "safe_col"
                                   ? {
                                       backgroundColor: colourHex,
-                                      borderColor: "#ffffff",
+                                      borderColor: "#171512",
                                     }
                                   : stage === "active"
                                     ? {
@@ -1381,7 +1375,7 @@ export function Board({
                                       }
                                     : {
                                         backgroundColor: "transparent",
-                                        borderColor: "rgba(255,255,255,0.28)",
+                                        borderColor: "#D6D0C4",
                                       }
                             }
                           />
@@ -1389,11 +1383,11 @@ export function Board({
                       </div>
                     )}
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
         <AdSlot
           slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_BOARD}
@@ -1405,24 +1399,27 @@ export function Board({
 
       {confirmLeaveOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171512]/40 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-leave-title"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#0f172a] p-5 shadow-2xl">
-            <h2 id="confirm-leave-title" className="font-display text-xl font-bold text-white">
+          <div className="w-full max-w-sm border border-[#171512] bg-[#F9F7F2] p-6 shadow-xl">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+              Confirm Exit
+            </p>
+            <h2 id="confirm-leave-title" className="mt-1 font-display text-2xl font-semibold text-[#171512]">
               Leave Active Match?
             </h2>
-            <p className="mt-2 text-sm text-white/75">
+            <p className="mt-2 text-sm leading-relaxed text-[#6B655D]">
               Leaving now removes your tokens from the board and forfeits this match.
             </p>
-            <div className="mt-5 flex justify-end gap-2.5">
+            <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
                 disabled={leaving}
                 onClick={() => setConfirmLeaveOpen(false)}
-                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
+                className="border border-[#171512] bg-transparent px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2] disabled:opacity-45"
               >
                 Stay in Game
               </button>
@@ -1430,7 +1427,7 @@ export function Board({
                 type="button"
                 disabled={leaving}
                 onClick={handleConfirmLeave}
-                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+                className="bg-[#991b1b] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F9F7F2] transition hover:bg-[#7f1d1d] disabled:opacity-45"
               >
                 {leaving ? "Leaving…" : "Confirm Leave"}
               </button>

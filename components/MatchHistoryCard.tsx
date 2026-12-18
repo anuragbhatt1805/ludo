@@ -58,71 +58,77 @@ export function MatchHistoryCard({ isAnonymous }: MatchHistoryCardProps) {
 
   if (isAnonymous) {
     return (
-      <section className="w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-xs text-white/70">
-        Sign in or upgrade with Google above to record match history &amp; stats.
+      <section className="w-full text-xs leading-relaxed text-[#6B655D]">
+        Sign in or upgrade with Google above to maintain a permanent match archive.
       </section>
     );
   }
 
   return (
-    <section className="w-full space-y-3 rounded-2xl border border-white/15 bg-slate-950/75 p-4 shadow-[0_20px_50px_rgba(2,6,23,0.65)] backdrop-blur-md sm:p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-white">Trophy Shelf</h2>
+    <section className="w-full space-y-4">
+      <div className="flex items-baseline justify-between">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          03 · Match Archive
+        </p>
         {summary.bestRank !== null && (
-          <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
             Best #{summary.bestRank}
           </span>
         )}
       </div>
 
       {loading ? (
-        <p className="text-xs text-white/60">Loading recent matches…</p>
+        <p className="text-xs text-[#6B655D]">Loading match archive…</p>
       ) : error ? (
-        <p className="text-xs text-red-200">{error}</p>
+        <p className="text-xs text-[#7f1d1d]">{error}</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-white/65">
-          No completed matches yet. Finish a game to build your record.
+        <p className="text-xs leading-relaxed text-[#6B655D]">
+          No completed matches recorded yet. Finish a game to begin your archive.
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2">
-              <p className="text-lg font-bold text-white">{summary.totalMatches}</p>
-              <p className="text-[11px] text-white/60">Matches</p>
+          <div className="grid grid-cols-3 border-y border-[#E5E1D9] py-3 text-center">
+            <div>
+              <p className="font-display text-2xl font-semibold text-[#171512]">
+                {summary.totalMatches}
+              </p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                Matches
+              </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2">
-              <p className="text-lg font-bold text-amber-300">{summary.wins}</p>
-              <p className="text-[11px] text-white/60">Wins (#1)</p>
+            <div className="border-x border-[#E5E1D9]">
+              <p className="font-display text-2xl font-semibold text-[#171512]">
+                {summary.wins}
+              </p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                Wins (#1)
+              </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 px-2 py-2">
-              <p className="text-lg font-bold text-emerald-300">{summary.winRatePct}%</p>
-              <p className="text-[11px] text-white/60">Win Rate</p>
+            <div>
+              <p className="font-display text-2xl font-semibold text-[#171512]">
+                {summary.winRatePct}%
+              </p>
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+                Win Rate
+              </p>
             </div>
           </div>
 
-          <ul className="max-h-48 space-y-1.5 overflow-y-auto pr-1 text-xs">
+          <ul className="max-h-48 divide-y divide-[#E5E1D9] overflow-y-auto text-xs">
             {rows.slice(0, 10).map((row) => (
               <li
                 key={row.id}
-                className="flex items-center justify-between rounded-lg border border-white/10 bg-black/25 px-3 py-2"
+                className="flex items-center justify-between py-2.5"
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`rounded px-1.5 py-0.5 font-bold ${
-                      row.rank === 1
-                        ? "bg-amber-400/25 text-amber-200"
-                        : row.rank <= 3
-                          ? "bg-indigo-500/25 text-indigo-200"
-                          : "bg-white/10 text-white/75"
-                    }`}
-                  >
+                <div className="flex items-center gap-3">
+                  <span className="font-display text-base font-semibold text-[#171512]">
                     #{row.rank}
                   </span>
-                  <span className="text-white/85">
+                  <span className="text-[#6B655D]">
                     {row.players}-player match
                   </span>
                 </div>
-                <span className="text-white/55">
+                <span className="text-[11px] uppercase tracking-[0.12em] text-[#6B655D]">
                   {formatDateLabel(row.finished_at)}
                 </span>
               </li>

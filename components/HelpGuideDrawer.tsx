@@ -284,82 +284,73 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
         type="button"
         aria-label="Close rules guide"
         onClick={onClose}
-        className="fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-[#171512]/35 backdrop-blur-[1px]"
       />
 
       {/* Right slider panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-[100vw] flex-col border-l border-white/20 bg-[#0f172a] pb-[env(safe-area-inset-bottom)] text-white shadow-2xl sm:max-w-md">
-        <header className="flex items-center justify-between border-b border-white/15 px-4 py-3.5 sm:px-5 sm:py-4">
-          <div className="flex items-center gap-2.5">
-            <svg viewBox="0 0 24 24" className="h-6 w-6 text-amber-300" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M9.5 9.2a2.7 2.7 0 0 1 5.1 1c0 1.8-2.6 2.1-2.6 3.8M12 17.5h.01"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            <div>
-              <h2 className="text-lg font-bold leading-tight">Rules &amp; Game Guide</h2>
-              <p className="text-xs text-white/70">Custom Ludo flow, pairs &amp; captures</p>
-            </div>
+      <aside className="relative z-10 flex h-full w-full max-w-[100vw] flex-col border-l border-[#E5E1D9] bg-[#F9F7F2] pb-[env(safe-area-inset-bottom)] text-[#171512] shadow-xl sm:max-w-md">
+        <header className="flex items-center justify-between border-b border-[#E5E1D9] px-5 py-4">
+          <div>
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+              Tabletop Manual
+            </p>
+            <h2 className="mt-0.5 text-2xl font-semibold leading-tight text-[#171512]">
+              Rules &amp; Guide
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close guide"
-            className="rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-sm font-semibold hover:bg-white/20"
+            className="border border-[#E5E1D9] bg-white px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:border-[#171512]"
           >
-            ✕
+            Close
           </button>
         </header>
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div className="flex-1 divide-y divide-[#E5E1D9] overflow-y-auto px-5 py-2">
           {GUIDE_SECTIONS.map((section) => {
             const isOpen = expandedId === section.id;
             return (
-              <section
-                key={section.id}
-                className="overflow-hidden rounded-xl border border-white/15 bg-black/25"
-              >
+              <section key={section.id}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setExpandedId(isOpen ? "" : section.id)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/5"
+                  className="flex w-full items-center justify-between gap-3 py-4 text-left transition hover:opacity-75"
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 text-[#171512]">
                     <SectionIcon id={section.id} />
                     <div>
-                      <h3 className="text-sm font-bold">{section.title}</h3>
-                      <p className="text-xs text-white/65">{section.subtitle}</p>
+                      <h3 className="text-base font-semibold text-[#171512]">
+                        {section.title}
+                      </h3>
+                      <p className="text-xs text-[#6B655D]">{section.subtitle}</p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-white/70">
-                    {isOpen ? "▲" : "▼"}
+                  <span className="text-xs font-medium text-[#6B655D]">
+                    {isOpen ? "−" : "+"}
                   </span>
                 </button>
 
                 {isOpen && (
-                  <ul className="space-y-2 border-t border-white/10 bg-black/20 px-4 py-3">
+                  <ul className="space-y-3 pb-4 pl-1">
                     {section.items.map((item) => (
                       <li
                         key={item.title}
-                        className="rounded-lg border border-white/10 bg-white/5 p-2.5"
+                        className="border-l-2 border-[#E5E1D9] pl-3.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-amber-200">
+                          <span className="text-xs font-semibold text-[#171512]">
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="rounded bg-[#4f46e5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                            <span className="border border-[#171512] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[#171512]">
                               {item.badge}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-white/85">
+                        <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
                           {item.description}
                         </p>
                       </li>

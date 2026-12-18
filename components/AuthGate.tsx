@@ -95,7 +95,7 @@ export function AuthGate({
       }
       widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
         sitekey: SITE_KEY,
-        theme: "dark",
+        theme: "light",
         callback: (token) => {
           setCaptchaToken(token);
           setStatusMessage((prev) =>
@@ -227,106 +227,87 @@ export function AuthGate({
   }
 
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-slate-950/75 shadow-[0_20px_50px_rgba(2,6,23,0.7)] backdrop-blur-md">
-      <div
-        className="h-1 w-full bg-gradient-to-r from-[#ef233c] via-[#16a34a] via-[#facc15] to-[#0ea5e9]"
-        aria-hidden="true"
-      />
-      <div className="p-4 sm:p-6">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl font-bold text-white">
-            {currentUser ? "Your Player Name" : "Enter Your Name"}
-          </h2>
-          {currentUser && !currentUser.isAnonymous && (
-            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-              Google Linked
-            </span>
-          )}
+    <div className="w-full max-w-md border-b border-[#E5E1D9] pb-8">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          {currentUser ? "Player Identity" : "01 · Player Identity"}
+        </p>
+        {currentUser && !currentUser.isAnonymous && (
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+            Google Linked
+          </span>
+        )}
+      </div>
+
+      <h2 className="mt-2 text-2xl font-semibold text-[#171512]">
+        {currentUser ? "Your Table Name" : "Enter Your Name"}
+      </h2>
+
+      <p className="mt-2 text-sm leading-relaxed text-[#6B655D]">
+        {currentUser
+          ? currentUser.isAnonymous
+            ? "Playing as guest. Link Google to retain your match archive and rejoin mid-game."
+            : `Signed in as ${currentUser.email ?? "Google player"}.`
+          : "Choose a display name (2–20 characters) to continue as a guest or sign in with Google."}
+      </p>
+
+      <form onSubmit={handleGuestSignIn} className="mt-5 space-y-4">
+        <div>
+          <label
+            htmlFor="displayName"
+            className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]"
+          >
+            Display Name
+          </label>
+          <input
+            id="displayName"
+            name="displayName"
+            type="text"
+            minLength={2}
+            maxLength={20}
+            required
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Your name"
+            className="mt-2 w-full border border-[#D8D3C8] bg-white px-3.5 py-2.5 text-base text-[#171512] placeholder:text-[#9A9389] focus:border-[#171512] focus:outline-none sm:text-sm"
+          />
         </div>
 
-        <p className="mt-1 text-xs leading-relaxed text-white/70 sm:text-sm">
-          {currentUser
-            ? currentUser.isAnonymous
-              ? "Playing as a guest. Link Google anytime to keep your trophy shelf."
-              : `Signed in as ${currentUser.email ?? "Google player"}.`
-            : "Pick a name (2–20 characters) to jump right in or sign in with Google."}
-        </p>
-
-        <form onSubmit={handleGuestSignIn} className="mt-4 space-y-3.5">
-          <div>
-            <label htmlFor="displayName" className="sr-only">
-              Display Name
-            </label>
-            <input
-              id="displayName"
-              name="displayName"
-              type="text"
-              minLength={2}
-              maxLength={20}
-              required
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Player name (e.g. AceRoller)"
-              className="w-full rounded-xl border border-white/20 bg-slate-900/85 px-3.5 py-2.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-white/35 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 focus:outline-none sm:text-sm"
-            />
+        {!currentUser && SITE_KEY && (
+          <div className="flex justify-center border border-[#E5E1D9] bg-white p-2.5">
+            <div ref={turnstileRef} />
           </div>
+        )}
 
-          {!currentUser && SITE_KEY && (
-            <div className="flex justify-center rounded-xl border border-white/10 bg-black/25 p-2">
-              <div ref={turnstileRef} />
-            </div>
-          )}
+        {statusMessage && (
+          <p role="alert" className="border border-[#991b1b]/35 bg-[#991b1b]/5 px-3.5 py-2.5 text-sm text-[#7f1d1d]">
+            {statusMessage}
+          </p>
+        )}
 
-          {statusMessage && (
-            <p role="alert" className="rounded-xl border border-red-400/30 bg-red-950/75 px-3.5 py-2 text-sm text-red-200">
-              {statusMessage}
-            </p>
-          )}
+        <div className="flex flex-col gap-2.5 pt-1">
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full touch-manipulation bg-[#171512] px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F9F7F2] transition hover:bg-[#2E2A25] disabled:opacity-45"
+          >
+            {currentUser ? "Continue" : "Continue as Guest"}
+          </button>
 
-          <div className="flex flex-col gap-2.5">
+          {(!currentUser || currentUser.isAnonymous) && (
             <button
-              type="submit"
+              type="button"
               disabled={busy}
-              className="w-full touch-manipulation rounded-xl bg-[#4f46e5] px-4 py-2.5 font-bold text-white shadow-[0_3px_0_0_#312e81] transition hover:bg-[#6366f1] active:translate-y-[1px] disabled:opacity-50"
+              onClick={handleGoogleAuth}
+              className="w-full touch-manipulation border border-[#171512] bg-transparent px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2] disabled:opacity-45"
             >
-              {currentUser ? "Continue" : "Continue as Guest"}
+              {currentUser?.isAnonymous
+                ? "Upgrade Guest with Google"
+                : "Sign in with Google"}
             </button>
-
-            {(!currentUser || currentUser.isAnonymous) && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleGoogleAuth}
-                className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-white/25 bg-white px-4 py-2.5 font-bold text-[#0f172a] shadow-[0_3px_0_0_#cbd5e1] transition hover:bg-white/90 active:translate-y-[1px] disabled:opacity-50"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1Z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A11.9 11.9 0 0 0 1.2 6.6l4 3.1c1-2.9 3.7-4.9 6.8-4.9Z"
-                  />
-                </svg>
-                <span>
-                  {currentUser?.isAnonymous
-                    ? "Upgrade Guest with Google"
-                    : "Sign in with Google"}
-                </span>
-              </button>
-            )}
-          </div>
-        </form>
-      </div>
+          )}
+        </div>
+      </form>
     </div>
   );
 }

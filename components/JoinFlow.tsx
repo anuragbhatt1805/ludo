@@ -28,20 +28,19 @@ export function JoinFlow({ code, initialError = null }: JoinFlowProps) {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-4">
+    <div className="flex w-full max-w-md flex-col gap-5">
       {error && (
         <p
           role="alert"
-          className="w-full rounded-xl border border-red-400/30 bg-red-950/80 px-4 py-3 text-sm text-red-100"
+          className="w-full border border-[#991b1b]/35 bg-[#991b1b]/5 px-4 py-3 text-sm text-[#7f1d1d]"
         >
           {error}
         </p>
       )}
       {joining && (
-        <div className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/35 bg-indigo-950/60 px-4 py-2.5 text-sm font-semibold text-indigo-100">
-          <span className="h-2.5 w-2.5 animate-ping rounded-full bg-indigo-400" aria-hidden="true" />
-          <span>Joining room {code}…</span>
-        </div>
+        <p className="border-l-2 border-[#171512] pl-3 text-xs font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+          Joining room {code}…
+        </p>
       )}
       <AuthGate
         nextPath={`/join/${encodeURIComponent(code)}`}
