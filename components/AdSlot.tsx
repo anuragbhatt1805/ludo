@@ -26,7 +26,7 @@ export function AdSlot({
 }: AdSlotProps) {
   const insRef = useRef<HTMLModElement | null>(null);
   const pushedRef = useRef(false);
-  const [filled, setFilled] = useState(false);
+  const [unfilled, setUnfilled] = useState(false);
   const cleanSlot = slot?.trim() ?? "";
   const enabled = isValidAdSenseClient(ADSENSE_CLIENT) && cleanSlot.length > 0;
 
@@ -37,23 +37,16 @@ export function AdSlot({
 
     const syncStatus = () => {
       const status = el.getAttribute("data-ad-status");
-      if (status === "filled") {
-        setFilled(true);
-      } else if (status === "unfilled") {
-        setFilled(false);
-      } else {
-        const hasIframe = el.querySelector("iframe") !== null;
-        if (hasIframe && status !== "unfilled") {
-          setFilled(true);
-        }
+      if (status === "unfilled") {
+        setUnfilled(true);
+      } else if (status === "filled") {
+        setUnfilled(false);
       }
     };
 
     const observer = new MutationObserver(syncStatus);
     observer.observe(el, {
       attributes: true,
-      childList: true,
-      subtree: true,
       attributeFilter: ["data-ad-status"],
     });
 
@@ -66,11 +59,10 @@ export function AdSlot({
       }
     }
 
-    syncStatus();
     return () => observer.disconnect();
   }, [enabled, cleanSlot]);
 
-  if (!enabled) {
+  if (!enabled || unfilled) {
     return null;
   }
 
@@ -81,19 +73,12 @@ export function AdSlot({
   return (
     <aside
       aria-label="Advertisement"
-      aria-hidden={!filled}
-      className={
-        filled
-          ? `rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-center ${visibilityClass} ${className}`.trim()
-          : `pointer-events-none h-0 overflow-hidden opacity-0 ${visibilityClass}`.trim()
-      }
+      className={`rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 text-center ${visibilityClass} ${className}`.trim()}
     >
-      {filled && (
-        <p className="mb-1.5 text-[10px] font-medium uppercase tracking-widest text-white/40">
-          Advertisement
-        </p>
-      )}
-      <div className={`w-full overflow-hidden rounded-xl ${filled ? minHeightClass : ""}`}>
+      <p className="mb-1.5 text-[10px] font-medium uppercase tracking-widest text-white/40">
+        Advertisement
+      </p>
+      <div className={`w-full overflow-hidden rounded-xl ${minHeightClass}`}>
         <ins
           ref={insRef}
           className="adsbygoogle block h-full w-full"
