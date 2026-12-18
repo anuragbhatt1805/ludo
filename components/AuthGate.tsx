@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/client/supabase";
+import { useTheme } from "./ThemeProvider";
 
 interface TurnstileApi {
   render: (
@@ -49,6 +50,7 @@ export function AuthGate({
 
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     let active = true;
@@ -95,7 +97,7 @@ export function AuthGate({
       }
       widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
         sitekey: SITE_KEY,
-        theme: "light",
+        theme: resolvedTheme,
         callback: (token) => {
           setCaptchaToken(token);
           setStatusMessage((prev) =>
@@ -138,7 +140,7 @@ export function AuthGate({
         widgetIdRef.current = null;
       }
     };
-  }, [currentUser]);
+  }, [currentUser, resolvedTheme]);
 
   function validateName(): string | null {
     const trimmed = displayName.trim();
@@ -227,23 +229,23 @@ export function AuthGate({
   }
 
   return (
-    <div className="w-full max-w-md border-b border-[#E5E1D9] pb-8">
+    <div className="w-full max-w-md border-b border-[var(--border-hairline)] pb-8">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
           {currentUser ? "Player Identity" : "01 · Player Identity"}
         </p>
         {currentUser && !currentUser.isAnonymous && (
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)]">
             Google Linked
           </span>
         )}
       </div>
 
-      <h2 className="mt-2 text-2xl font-semibold text-[#171512]">
+      <h2 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)]">
         {currentUser ? "Your Table Name" : "Enter Your Name"}
       </h2>
 
-      <p className="mt-2 text-sm leading-relaxed text-[#6B655D]">
+      <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
         {currentUser
           ? currentUser.isAnonymous
             ? "Playing as guest. Link Google to retain your match archive and rejoin mid-game."
@@ -255,7 +257,7 @@ export function AuthGate({
         <div>
           <label
             htmlFor="displayName"
-            className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]"
+            className="block text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]"
           >
             Display Name
           </label>
@@ -269,18 +271,18 @@ export function AuthGate({
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Your name"
-            className="mt-2 w-full border border-[#D8D3C8] bg-white px-3.5 py-2.5 text-base text-[#171512] placeholder:text-[#9A9389] focus:border-[#171512] focus:outline-none sm:text-sm"
+            className="mt-2 w-full border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 py-2.5 text-base text-[var(--ink-primary)] placeholder:text-[var(--ink-faint)] focus:border-[var(--ink-primary)] focus:outline-none sm:text-sm"
           />
         </div>
 
         {!currentUser && SITE_KEY && (
-          <div className="flex justify-center border border-[#E5E1D9] bg-white p-2.5">
+          <div className="flex justify-center border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-2.5">
             <div ref={turnstileRef} />
           </div>
         )}
 
         {statusMessage && (
-          <p role="alert" className="border border-[#991b1b]/35 bg-[#991b1b]/5 px-3.5 py-2.5 text-sm text-[#7f1d1d]">
+          <p role="alert" className="border border-[var(--ink-danger)]/40 bg-[var(--bg-danger-subtle)] px-3.5 py-2.5 text-sm text-[var(--ink-danger)]">
             {statusMessage}
           </p>
         )}
@@ -289,7 +291,7 @@ export function AuthGate({
           <button
             type="submit"
             disabled={busy}
-            className="w-full touch-manipulation bg-[#171512] px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F9F7F2] transition hover:bg-[#2E2A25] disabled:opacity-45"
+            className="w-full touch-manipulation bg-[var(--ink-primary)] px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[var(--bg-surface)] transition hover:bg-[var(--ink-hover)] disabled:opacity-45"
           >
             {currentUser ? "Continue" : "Continue as Guest"}
           </button>
@@ -299,7 +301,7 @@ export function AuthGate({
               type="button"
               disabled={busy}
               onClick={handleGoogleAuth}
-              className="w-full touch-manipulation border border-[#171512] bg-transparent px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2] disabled:opacity-45"
+              className="w-full touch-manipulation border border-[var(--ink-primary)] bg-transparent px-5 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[var(--ink-primary)] transition hover:bg-[var(--ink-primary)] hover:text-[var(--bg-surface)] disabled:opacity-45"
             >
               {currentUser?.isAnonymous
                 ? "Upgrade Guest with Google"

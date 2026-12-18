@@ -11,29 +11,29 @@ export const metadata: Metadata = {
 export default function HowToPlayPage() {
   return (
     <main className="mx-auto min-h-[calc(100dvh-3.75rem)] max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E1D9] pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-6">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
             Rulebook &amp; Edition Notes
           </p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#171512] sm:text-5xl">
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
             How to Play Ludo
           </h1>
         </div>
         <Link
           href="/"
-          className="border border-[#171512] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2]"
+          className="border border-[var(--ink-primary)] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)] transition hover:bg-[var(--ink-primary)] hover:text-[var(--bg-surface)]"
         >
           Back to Table
         </Link>
       </div>
 
-      <div className="divide-y divide-[#E5E1D9] text-[15px] leading-relaxed text-[#6B655D]">
+      <div className="divide-y divide-[var(--border-hairline)] text-[15px] leading-relaxed text-[var(--ink-muted)]">
         <section className="py-7">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
             01 · Assembly
           </p>
-          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+          <h2 className="mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
             Room Setup &amp; Turn Order
           </h2>
           <p className="mt-3">
@@ -45,15 +45,15 @@ export default function HowToPlayPage() {
         </section>
 
         <section className="py-7">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
             02 · Opening &amp; Momentum
           </p>
-          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+          <h2 className="mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
             Leaving Ghar &amp; Bonus Rolls
           </h2>
           <p className="mt-3">
             Each player begins with 4 tokens in their Ghar. Roll a{" "}
-            <strong className="font-semibold text-[#171512]">6</strong> to move a token
+            <strong className="font-semibold text-[var(--ink-primary)]">6</strong> to move a token
             onto your coloured starting square. Rolling a 6 awards an immediate bonus
             roll, continuing until a non-6 appears or three consecutive 6s occur.
           </p>
@@ -64,26 +64,26 @@ export default function HowToPlayPage() {
         </section>
 
         <section className="py-7">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
             03 · Formations
           </p>
-          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+          <h2 className="mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
             Stacked Pair Movement
           </h2>
           <p className="mt-3">
             When two or more of your tokens occupy the same square and you hold an even
-            number (2, 4, or 6), choose <strong className="font-semibold text-[#171512]">Pair</strong>{" "}
+            number (2, 4, or 6), choose <strong className="font-semibold text-[var(--ink-primary)]">Pair</strong>{" "}
             to advance two tokens together by half the die value (1, 2, or 3 squares), or{" "}
-            <strong className="font-semibold text-[#171512]">Single</strong> to advance one
+            <strong className="font-semibold text-[var(--ink-primary)]">Single</strong> to advance one
             token the full distance.
           </p>
         </section>
 
         <section className="py-7">
-          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
             04 · Captures &amp; Victory
           </p>
-          <h2 className="mt-1.5 text-2xl font-semibold text-[#171512]">
+          <h2 className="mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
             Safe Squares, Captures &amp; Goal
           </h2>
           <p className="mt-3">

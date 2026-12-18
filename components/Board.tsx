@@ -675,14 +675,14 @@ export function Board({
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
-      {/* Board on warm ivory paper */}
+      {/* Board on editorial tabletop surface */}
       <div className="flex w-full flex-col items-center lg:flex-1">
-        <div className="mb-4 flex w-full max-w-[min(95vw,76dvh)] flex-wrap items-center justify-between gap-2 border-b border-[#E5E1D9] pb-3 text-xs lg:w-[min(66vw,84dvh)] lg:max-w-[840px]">
+        <div className="mb-4 flex w-full max-w-[min(95vw,76dvh)] flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3 text-xs lg:w-[min(66vw,84dvh)] lg:max-w-[840px]">
           <div className="flex items-center gap-2.5">
             {state.phase !== "finished" && (
-              <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+              <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)]">
                 <span
-                  className="h-2.5 w-2.5 border border-[#171512]"
+                  className="h-2.5 w-2.5 border border-[var(--ink-primary)]"
                   style={{ backgroundColor: activeColourHex }}
                   aria-hidden="true"
                 />
@@ -697,7 +697,7 @@ export function Board({
                 </span>
               </span>
             )}
-            <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[#6B655D] sm:inline-block">
+            <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--ink-muted)] sm:inline-block">
               · Room {room.inviteCode}
             </span>
           </div>
@@ -706,12 +706,12 @@ export function Board({
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="touch-manipulation border border-[#E5E1D9] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:border-[#171512]"
+              className="touch-manipulation border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]"
             >
               Rules
             </button>
             <div
-              className="flex items-center border border-[#E5E1D9] bg-white"
+              className="flex items-center border border-[var(--border-hairline)] bg-[var(--bg-panel)]"
               role="group"
               aria-label="Board zoom"
             >
@@ -723,8 +723,8 @@ export function Board({
                   aria-pressed={zoom === z}
                   className={`touch-manipulation px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.08em] transition ${
                     zoom === z
-                      ? "bg-[#171512] text-[#F9F7F2]"
-                      : "text-[#6B655D] hover:text-[#171512]"
+                      ? "bg-[var(--ink-primary)] text-[var(--bg-surface)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
                   {z}x
@@ -735,7 +735,7 @@ export function Board({
               type="button"
               onClick={handleLeaveClick}
               disabled={leaving}
-              className="touch-manipulation border border-[#E5E1D9] bg-white px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#7f1d1d] transition hover:border-[#991b1b] disabled:opacity-45"
+              className="touch-manipulation border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ink-danger)] transition hover:border-[var(--ink-danger)] disabled:opacity-45"
             >
               Leave
             </button>
@@ -768,8 +768,8 @@ export function Board({
             {/* Interlocking board outer backing */}
             <polygon
               points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
-              fill="#171512"
-              stroke="#171512"
+              fill="var(--board-frame)"
+              stroke="var(--board-frame)"
               strokeWidth={5}
               strokeLinejoin="round"
             />
@@ -1106,19 +1106,19 @@ export function Board({
       </div>
 
       {/* Side Editorial Column: Active Turn, Die & Standings */}
-      <aside className="flex w-full flex-col gap-6 lg:w-80 lg:border-l lg:border-[#E5E1D9] lg:pl-8">
+      <aside className="flex w-full flex-col gap-6 lg:w-80 lg:border-l lg:border-[var(--border-hairline)] lg:pl-8">
         {/* Turn & Die Control Block */}
-        <div className="sticky bottom-0 z-30 flex flex-col gap-4 border-t border-[#E5E1D9] bg-[#F9F7F2]/95 px-2 py-3.5 backdrop-blur-sm lg:static lg:border-t-0 lg:border-b lg:bg-transparent lg:px-0 lg:pb-6 lg:pt-0">
-          <div className="space-y-2 border-b border-[#E5E1D9] pb-3.5">
+        <div className="sticky bottom-0 z-30 flex flex-col gap-4 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 px-2 py-3.5 backdrop-blur-sm lg:static lg:border-t-0 lg:border-b lg:bg-transparent lg:px-0 lg:pb-6 lg:pt-0">
+          <div className="space-y-2 border-b border-[var(--border-hairline)] pb-3.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
                 Active Turn
               </span>
               <div className="flex items-center gap-2">
                 {activePlayer && (
                   <PlayerSymbol colour={activePlayer.colour} size={15} />
                 )}
-                <span className="truncate font-display text-lg font-semibold text-[#171512]">
+                <span className="truncate font-display text-lg font-semibold text-[var(--ink-primary)]">
                   {isViewer
                     ? "Spectating"
                     : isMyTurn
@@ -1148,7 +1148,7 @@ export function Board({
             />
 
             <div className="min-w-0 flex-1 space-y-2.5 lg:w-full lg:flex-none lg:text-center">
-              <p className="text-left text-xs text-[#6B655D] lg:text-center">
+              <p className="text-left text-xs text-[var(--ink-muted)] lg:text-center">
                 {isRolling
                   ? "Rolling die…"
                   : state.phase === "rolling"
@@ -1158,7 +1158,7 @@ export function Board({
                           <span className="sm:hidden">Tap the die to roll.</span>
                           <span className="hidden sm:inline">
                             Click die or press{" "}
-                            <kbd className="border border-[#D8D3C8] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#171512]">
+                            <kbd className="border border-[var(--border-strong)] bg-[var(--bg-panel)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-primary)]">
                               Space
                             </kbd>{" "}
                             to roll.
@@ -1174,7 +1174,7 @@ export function Board({
               </p>
 
               {(state.sequence.length > 0 || state.pending.length > 0) && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-[#E5E1D9] pt-2.5 lg:justify-center">
+                <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-2.5 lg:justify-center">
                   {state.pending.length > 0 ? (
                     state.pending.map((n, i) => {
                       const usable = usableNumbers.includes(n);
@@ -1193,7 +1193,7 @@ export function Board({
                             !usable
                               ? "cursor-not-allowed opacity-40"
                               : active
-                                ? "ring-1 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2]"
+                                ? "ring-1 ring-[var(--ink-primary)] ring-offset-2 ring-offset-[var(--bg-surface)]"
                                 : "opacity-80 hover:opacity-100"
                           }`}
                         >
@@ -1217,8 +1217,8 @@ export function Board({
           </div>
 
           {pairChoice && (
-            <div className="w-full space-y-2.5 border border-[#171512] bg-white p-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+            <div className="w-full space-y-2.5 border border-[var(--ink-primary)] bg-[var(--bg-panel)] p-3">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)]">
                 Stacked Tokens · Choose ({pairChoice.pairMove.number})
               </p>
               <div className="flex gap-2">
@@ -1230,7 +1230,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.pairMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation bg-[#171512] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F9F7F2] transition hover:bg-[#2E2A25]"
+                  className="flex-1 touch-manipulation bg-[var(--ink-primary)] px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--bg-surface)] transition hover:bg-[var(--ink-hover)]"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
                 </button>
@@ -1242,7 +1242,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.singleMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation border border-[#171512] bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2]"
+                  className="flex-1 touch-manipulation border border-[var(--ink-primary)] bg-transparent px-3 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)] transition hover:bg-[var(--ink-primary)] hover:text-[var(--bg-surface)]"
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>
@@ -1251,7 +1251,7 @@ export function Board({
           )}
 
           {allLegalMoves.length > 0 && (
-            <div className="hidden w-full flex-wrap justify-center gap-1.5 border-t border-[#E5E1D9] pt-2.5 sm:flex">
+            <div className="hidden w-full flex-wrap justify-center gap-1.5 border-t border-[var(--border-hairline)] pt-2.5 sm:flex">
               {allLegalMoves.slice(0, 8).map((m, idx) => (
                 <button
                   key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
@@ -1262,7 +1262,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(m)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="touch-manipulation border border-[#D8D3C8] bg-white px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em] text-[#171512] transition hover:border-[#171512]"
+                  className="touch-manipulation border border-[var(--border-strong)] bg-[var(--bg-panel)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.1em] text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]"
                 >
                   {m.mode === "pair"
                     ? `Pair #${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
@@ -1273,7 +1273,7 @@ export function Board({
           )}
 
           {error && (
-            <p role="alert" className="w-full border border-[#991b1b]/35 bg-[#991b1b]/5 px-3 py-2 text-xs text-[#7f1d1d]">
+            <p role="alert" className="w-full border border-[var(--ink-danger)]/40 bg-[var(--bg-danger-subtle)] px-3 py-2 text-xs text-[var(--ink-danger)]">
               {error}
             </p>
           )}
@@ -1281,11 +1281,11 @@ export function Board({
 
         {/* Editorial Players Roster */}
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          <div className="flex items-baseline justify-between text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
             <span>Players</span>
             <span>Progress</span>
           </div>
-          <ul className="grid grid-cols-1 divide-y divide-[#E5E1D9] text-sm sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 lg:grid-cols-1 lg:divide-y">
+          <ul className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] text-sm sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0 lg:grid-cols-1 lg:divide-y">
             {room.players.map((p) => {
               const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
               const isSelf = p.userId === room.you.userId;
@@ -1302,7 +1302,7 @@ export function Board({
                   key={p.userId}
                   className={`flex items-center justify-between gap-2 py-3 transition ${
                     isTurn
-                      ? "border-l-2 border-[#171512] pl-3"
+                      ? "border-l-2 border-[var(--ink-primary)] pl-3"
                       : isRemoved
                         ? "opacity-45"
                         : ""
@@ -1310,11 +1310,11 @@ export function Board({
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <PlayerSymbol colour={p.colour} size={17} />
-                    <span className="truncate font-medium text-[#171512]">
+                    <span className="truncate font-medium text-[var(--ink-primary)]">
                       {p.displayName}
                     </span>
                     {isSelf && (
-                      <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#6B655D]">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                         (You)
                       </span>
                     )}
@@ -1325,18 +1325,18 @@ export function Board({
                       <span
                         title={`${misses} of 5 consecutive timeouts before removal`}
                         className={`text-[10px] font-semibold uppercase tracking-[0.1em] ${
-                          misses >= 3 ? "text-[#991b1b]" : "text-[#b45309]"
+                          misses >= 3 ? "text-[var(--ink-danger)]" : "text-[var(--ink-warning)]"
                         }`}
                       >
                         {misses}/5
                       </span>
                     )}
                     {isRemoved ? (
-                      <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#7f1d1d]">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ink-danger)]">
                         Left
                       </span>
                     ) : p.rank ? (
-                      <span className="font-display text-base font-semibold text-[#171512]">
+                      <span className="font-display text-base font-semibold text-[var(--ink-primary)]">
                         #{p.rank}
                       </span>
                     ) : (
@@ -1360,13 +1360,13 @@ export function Board({
                             style={
                               stage === "goal"
                                 ? {
-                                    backgroundColor: "#171512",
-                                    borderColor: "#171512",
+                                    backgroundColor: "var(--ink-primary)",
+                                    borderColor: "var(--ink-primary)",
                                   }
                                 : stage === "safe_col"
                                   ? {
                                       backgroundColor: colourHex,
-                                      borderColor: "#171512",
+                                      borderColor: "var(--ink-primary)",
                                     }
                                   : stage === "active"
                                     ? {
@@ -1375,7 +1375,7 @@ export function Board({
                                       }
                                     : {
                                         backgroundColor: "transparent",
-                                        borderColor: "#D6D0C4",
+                                        borderColor: "var(--border-board)",
                                       }
                             }
                           />
@@ -1399,19 +1399,19 @@ export function Board({
 
       {confirmLeaveOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#171512]/40 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay-scrim)] p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-leave-title"
         >
-          <div className="w-full max-w-sm border border-[#171512] bg-[#F9F7F2] p-6 shadow-xl">
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+          <div className="w-full max-w-sm border border-[var(--ink-primary)] bg-[var(--bg-surface)] p-6 shadow-xl">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
               Confirm Exit
             </p>
-            <h2 id="confirm-leave-title" className="mt-1 font-display text-2xl font-semibold text-[#171512]">
+            <h2 id="confirm-leave-title" className="mt-1 font-display text-2xl font-semibold text-[var(--ink-primary)]">
               Leave Active Match?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#6B655D]">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
               Leaving now removes your tokens from the board and forfeits this match.
             </p>
             <div className="mt-6 flex justify-end gap-2.5">
@@ -1419,7 +1419,7 @@ export function Board({
                 type="button"
                 disabled={leaving}
                 onClick={() => setConfirmLeaveOpen(false)}
-                className="border border-[#171512] bg-transparent px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:bg-[#171512] hover:text-[#F9F7F2] disabled:opacity-45"
+                className="border border-[var(--ink-primary)] bg-transparent px-4 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)] transition hover:bg-[var(--ink-primary)] hover:text-[var(--bg-surface)] disabled:opacity-45"
               >
                 Stay in Game
               </button>

@@ -70,8 +70,8 @@ export function MiniDieFace({
         width="92"
         height="92"
         rx="8"
-        fill={muted ? "#EFECE5" : active ? "#171512" : "#FFFFFF"}
-        stroke={muted ? "#D6D0C4" : "#171512"}
+        fill={muted ? "var(--die-muted-bg)" : active ? "var(--ink-primary)" : "var(--bg-panel)"}
+        stroke={muted ? "var(--border-board)" : "var(--ink-primary)"}
         strokeWidth="6"
       />
       {pips.map(([cx, cy], idx) => (
@@ -82,14 +82,14 @@ export function MiniDieFace({
           r={10}
           fill={
             muted
-              ? "#9A9389"
+              ? "var(--ink-faint)"
               : active
                 ? value === 6
                   ? "#FACC15"
-                  : "#F9F7F2"
+                  : "var(--bg-surface)"
                 : value === 6
-                  ? "#991b1b"
-                  : "#171512"
+                  ? "var(--ink-danger)"
+                  : "var(--ink-primary)"
           }
         />
       ))}
@@ -141,12 +141,12 @@ export function Die({
             ? "Roll die"
             : `Die showing ${value ?? "none"}`
       }
-      className={`group relative flex h-16 w-16 shrink-0 touch-manipulation items-center justify-center border-2 bg-white transition sm:h-[72px] sm:w-[72px] ${
+      className={`group relative flex h-16 w-16 shrink-0 touch-manipulation items-center justify-center border-2 bg-[var(--bg-panel)] transition sm:h-[72px] sm:w-[72px] ${
         rolling
-          ? "animate-die-roll border-[#171512] ring-2 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2]"
+          ? "animate-die-roll border-[var(--ink-primary)] ring-2 ring-[var(--ink-primary)] ring-offset-2 ring-offset-[var(--bg-surface)]"
           : canRoll && !busy
-            ? "border-[#171512] ring-2 ring-[#171512] ring-offset-2 ring-offset-[#F9F7F2] hover:bg-[#FAF8F4] active:translate-y-[1px]"
-            : "border-[#D8D3C8] bg-[#FAF8F4]"
+            ? "border-[var(--ink-primary)] ring-2 ring-[var(--ink-primary)] ring-offset-2 ring-offset-[var(--bg-surface)] hover:bg-[var(--die-surface)] active:translate-y-[1px]"
+            : "border-[var(--border-strong)] bg-[var(--die-surface)]"
       }`}
     >
       <svg
@@ -160,7 +160,7 @@ export function Die({
             cx={cx}
             cy={cy}
             r={9}
-            fill={isSix ? "#991b1b" : "#171512"}
+            fill={isSix ? "var(--ink-danger)" : "var(--ink-primary)"}
           />
         ))}
         {!shownValue && (
@@ -168,7 +168,7 @@ export function Die({
             x="50"
             y="56"
             textAnchor="middle"
-            fill={canRoll ? "#171512" : "#9A9389"}
+            fill={canRoll ? "var(--ink-primary)" : "var(--ink-faint)"}
             fontSize={canRoll ? "20" : "22"}
             fontWeight="700"
             letterSpacing="2"

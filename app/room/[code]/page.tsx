@@ -248,7 +248,7 @@ export default function RoomPage() {
   if (loading) {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-2xl items-center justify-center px-4">
-        <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+        <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
           Loading room {code}…
         </p>
       </main>
@@ -258,16 +258,16 @@ export default function RoomPage() {
   if (!snapshot) {
     return (
       <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-3xl font-semibold text-[#171512]">
+        <h1 className="text-3xl font-semibold text-[var(--ink-primary)]">
           Cannot Enter Room {code}
         </h1>
-        <p className="border border-[#991b1b]/35 bg-[#991b1b]/5 px-4 py-2.5 text-sm text-[#7f1d1d]">
+        <p className="border border-[var(--ink-danger)]/40 bg-[var(--bg-danger-subtle)] px-4 py-2.5 text-sm text-[var(--ink-danger)]">
           {error ?? "Room unavailable."}
         </p>
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="bg-[#171512] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[#F9F7F2] transition hover:bg-[#2E2A25]"
+          className="bg-[var(--ink-primary)] px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-[var(--bg-surface)] transition hover:bg-[var(--ink-hover)]"
         >
           Back to Home
         </button>
@@ -281,10 +281,10 @@ export default function RoomPage() {
         events={gamePayload?.events ?? []}
         players={snapshot.players}
       />
-      <div className="mb-2 flex items-center justify-end text-[10px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+      <div className="mb-2 flex items-center justify-end text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
         <span className="inline-flex items-center gap-2">
           <span
-            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-[#16a34a]" : "animate-pulse bg-[#b45309]"}`}
+            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-[var(--ink-success)]" : "animate-pulse bg-[var(--ink-warning)]"}`}
             aria-hidden="true"
           />
           {connected ? "Live Sync" : "Reconnecting…"}
@@ -318,7 +318,9 @@ export default function RoomPage() {
           onLeave={handleLeave}
         />
       ) : (
-        <p className="text-center text-white/80">Loading game board…</p>
+        <p className="text-center text-xs uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+          Loading game board…
+        </p>
       )}
     </main>
   );

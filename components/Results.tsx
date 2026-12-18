@@ -21,15 +21,15 @@ export function Results({ room, onLeave }: ResultsProps) {
 
   return (
     <section className="mx-auto w-full max-w-xl py-8">
-      <div className="border-b border-[#E5E1D9] pb-6 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#6B655D]">
+      <div className="border-b border-[var(--border-hairline)] pb-6 text-center">
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--ink-muted)]">
           Final Standings · Room {room.inviteCode}
         </p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[#171512] sm:text-5xl">
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-5xl">
           Match Results
         </h1>
         {winner && (
-          <p className="mt-2 font-display text-lg italic text-[#6B655D]">
+          <p className="mt-2 font-display text-lg italic text-[var(--ink-muted)]">
             {isSelfWinner
               ? "Victory — You claimed first place."
               : `${winner.displayName} claims first place.`}
@@ -37,7 +37,7 @@ export function Results({ room, onLeave }: ResultsProps) {
         )}
       </div>
 
-      <ol className="mt-4 divide-y divide-[#E5E1D9] border-b border-[#E5E1D9]">
+      <ol className="mt-4 divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
         {ranked.map((player) => {
           const isLeft = player.state === "removed";
           const isSelf = player.userId === room.you.userId;
@@ -51,16 +51,16 @@ export function Results({ room, onLeave }: ResultsProps) {
               }`}
             >
               <div className="flex min-w-0 items-center gap-4">
-                <span className="w-9 shrink-0 font-display text-2xl font-semibold text-[#171512]">
+                <span className="w-9 shrink-0 font-display text-2xl font-semibold text-[var(--ink-primary)]">
                   #{player.rank ?? "-"}
                 </span>
                 <PlayerSymbol colour={player.colour} size={22} />
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-base font-medium text-[#171512]">
+                  <span className="truncate text-base font-medium text-[var(--ink-primary)]">
                     {player.displayName}
                   </span>
                   {isSelf && (
-                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#6B655D]">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ink-muted)]">
                       (You)
                     </span>
                   )}
@@ -70,10 +70,10 @@ export function Results({ room, onLeave }: ResultsProps) {
               <span
                 className={`shrink-0 text-[11px] font-medium uppercase tracking-[0.16em] ${
                   isLeft
-                    ? "text-[#7f1d1d]"
+                    ? "text-[var(--ink-danger)]"
                     : rankNum === 1
-                      ? "text-[#171512]"
-                      : "text-[#6B655D]"
+                      ? "text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)]"
                 }`}
               >
                 {isLeft ? "LEFT" : rankNum === 1 ? "Winner" : "Finished"}
@@ -86,7 +86,7 @@ export function Results({ room, onLeave }: ResultsProps) {
       <button
         type="button"
         onClick={onLeave}
-        className="mt-8 w-full touch-manipulation bg-[#171512] px-5 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-[#F9F7F2] transition hover:bg-[#2E2A25]"
+        className="mt-8 w-full touch-manipulation bg-[var(--ink-primary)] px-5 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-[var(--bg-surface)] transition hover:bg-[var(--ink-hover)]"
       >
         Leave Room
       </button>

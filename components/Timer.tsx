@@ -47,14 +47,14 @@ export function Timer({ deadlineAt, serverTime, activeLabel }: TimerProps) {
       className="flex items-center gap-3"
       aria-label={`Turn timer for ${activeLabel}: ${secondsLeft} seconds`}
     >
-      <div className="h-[3px] flex-1 overflow-hidden bg-[#E5E1D9]">
+      <div className="h-[3px] flex-1 overflow-hidden bg-[var(--border-hairline)]">
         <div
           className={`h-full transition-all duration-200 ${
             urgent
-              ? "bg-[#991b1b]"
+              ? "bg-[var(--ink-danger)]"
               : warning
-                ? "bg-[#b45309]"
-                : "bg-[#171512]"
+                ? "bg-[var(--ink-warning)]"
+                : "bg-[var(--ink-primary)]"
           }`}
           style={{ width: `${pct}%` }}
         />
@@ -62,10 +62,10 @@ export function Timer({ deadlineAt, serverTime, activeLabel }: TimerProps) {
       <span
         className={`min-w-[2.25rem] text-right font-display text-lg font-semibold tabular-nums ${
           urgent
-            ? "text-[#991b1b]"
+            ? "text-[var(--ink-danger)]"
             : warning
-              ? "text-[#b45309]"
-              : "text-[#171512]"
+              ? "text-[var(--ink-warning)]"
+              : "text-[var(--ink-primary)]"
         }`}
       >
         {secondsLeft}s

@@ -85,8 +85,8 @@ export function LobbyBoardPreview({
         {/* Outer tabletop board border */}
         <polygon
           points={geom.boardOutline.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="#171512"
-          stroke="#171512"
+          fill="var(--board-frame)"
+          stroke="var(--board-frame)"
           strokeWidth={5}
           strokeLinejoin="round"
         />
@@ -183,15 +183,15 @@ export function LobbyBoardPreview({
                     width={84}
                     height={20}
                     rx={2}
-                    fill="#F9F7F2"
-                    stroke="#D6D0C4"
+                    fill="var(--bg-surface)"
+                    stroke="var(--border-board)"
                     strokeWidth={1.2}
                   />
                   <text
                     x={0}
                     y={3.5}
                     textAnchor="middle"
-                    fill="#6B655D"
+                    fill="var(--ink-muted)"
                     fontSize="9.5"
                     fontWeight="600"
                     letterSpacing="0.4"

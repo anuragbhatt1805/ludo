@@ -32,13 +32,13 @@ export function JoinFlow({ code, initialError = null }: JoinFlowProps) {
       {error && (
         <p
           role="alert"
-          className="w-full border border-[#991b1b]/35 bg-[#991b1b]/5 px-4 py-3 text-sm text-[#7f1d1d]"
+          className="w-full border border-[var(--ink-danger)]/40 bg-[var(--bg-danger-subtle)] px-4 py-3 text-sm text-[var(--ink-danger)]"
         >
           {error}
         </p>
       )}
       {joining && (
-        <p className="border-l-2 border-[#171512] pl-3 text-xs font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+        <p className="border-l-2 border-[var(--ink-primary)] pl-3 text-xs font-medium uppercase tracking-[0.16em] text-[var(--ink-muted)]">
           Joining room {code}…
         </p>
       )}

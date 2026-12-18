@@ -188,10 +188,10 @@ interface EventAnimatorProps {
 }
 
 const TONE_CLASSES: Record<ToastTemplate["tone"], string> = {
-  normal: "border-[#171512] bg-white text-[#171512]",
-  info: "border-[#D8D3C8] bg-[#FAF8F4] text-[#171512]",
-  danger: "border-[#991b1b] bg-[#FEF2F2] text-[#7f1d1d]",
-  gold: "border-[#171512] bg-[#171512] text-[#F9F7F2]",
+  normal: "border-[var(--ink-primary)] bg-[var(--bg-panel)] text-[var(--ink-primary)]",
+  info: "border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-primary)]",
+  danger: "border-[var(--ink-danger)] bg-[var(--bg-panel)] text-[var(--ink-danger)]",
+  gold: "border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-surface)]",
 };
 
 export function EventAnimator({ events, players }: EventAnimatorProps) {

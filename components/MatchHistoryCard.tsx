@@ -58,7 +58,7 @@ export function MatchHistoryCard({ isAnonymous }: MatchHistoryCardProps) {
 
   if (isAnonymous) {
     return (
-      <section className="w-full text-xs leading-relaxed text-[#6B655D]">
+      <section className="w-full text-xs leading-relaxed text-[var(--ink-muted)]">
         Sign in or upgrade with Google above to maintain a permanent match archive.
       </section>
     );
@@ -67,68 +67,68 @@ export function MatchHistoryCard({ isAnonymous }: MatchHistoryCardProps) {
   return (
     <section className="w-full space-y-4">
       <div className="flex items-baseline justify-between">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
           03 · Match Archive
         </p>
         {summary.bestRank !== null && (
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)]">
             Best #{summary.bestRank}
           </span>
         )}
       </div>
 
       {loading ? (
-        <p className="text-xs text-[#6B655D]">Loading match archive…</p>
+        <p className="text-xs text-[var(--ink-muted)]">Loading match archive…</p>
       ) : error ? (
-        <p className="text-xs text-[#7f1d1d]">{error}</p>
+        <p className="text-xs text-[var(--ink-danger)]">{error}</p>
       ) : rows.length === 0 ? (
-        <p className="text-xs leading-relaxed text-[#6B655D]">
+        <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
           No completed matches recorded yet. Finish a game to begin your archive.
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-3 border-y border-[#E5E1D9] py-3 text-center">
+          <div className="grid grid-cols-3 border-y border-[var(--border-hairline)] py-3 text-center">
             <div>
-              <p className="font-display text-2xl font-semibold text-[#171512]">
+              <p className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
                 {summary.totalMatches}
               </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                 Matches
               </p>
             </div>
-            <div className="border-x border-[#E5E1D9]">
-              <p className="font-display text-2xl font-semibold text-[#171512]">
+            <div className="border-x border-[var(--border-hairline)]">
+              <p className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
                 {summary.wins}
               </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                 Wins (#1)
               </p>
             </div>
             <div>
-              <p className="font-display text-2xl font-semibold text-[#171512]">
+              <p className="font-display text-2xl font-semibold text-[var(--ink-primary)]">
                 {summary.winRatePct}%
               </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[#6B655D]">
+              <p className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
                 Win Rate
               </p>
             </div>
           </div>
 
-          <ul className="max-h-48 divide-y divide-[#E5E1D9] overflow-y-auto text-xs">
+          <ul className="max-h-48 divide-y divide-[var(--border-hairline)] overflow-y-auto text-xs">
             {rows.slice(0, 10).map((row) => (
               <li
                 key={row.id}
                 className="flex items-center justify-between py-2.5"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-display text-base font-semibold text-[#171512]">
+                  <span className="font-display text-base font-semibold text-[var(--ink-primary)]">
                     #{row.rank}
                   </span>
-                  <span className="text-[#6B655D]">
+                  <span className="text-[var(--ink-muted)]">
                     {row.players}-player match
                   </span>
                 </div>
-                <span className="text-[11px] uppercase tracking-[0.12em] text-[#6B655D]">
+                <span className="text-[11px] uppercase tracking-[0.12em] text-[var(--ink-muted)]">
                   {formatDateLabel(row.finished_at)}
                 </span>
               </li>

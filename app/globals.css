@@ -1,12 +1,50 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="light"] {
   --bg-surface: #F9F7F2;
+  --bg-subtle: #F3F0EA;
+  --bg-elevated: #FAF8F4;
   --bg-panel: #FFFFFF;
   --ink-primary: #171512;
+  --ink-hover: #2E2A25;
   --ink-muted: #6B655D;
+  --ink-faint: #9A9389;
   --border-hairline: #E5E1D9;
-  --die-white: #FFFFFF;
+  --border-strong: #D8D3C8;
+  --border-board: #D6D0C4;
+  --board-frame: #171512;
+  --die-surface: #FAF8F4;
+  --die-muted-bg: #EFECE5;
+  --ink-danger: #991B1B;
+  --ink-danger-hover: #7F1D1D;
+  --bg-danger-subtle: rgba(153, 27, 27, 0.06);
+  --ink-warning: #B45309;
+  --ink-success: #16A34A;
+  --overlay-scrim: rgba(23, 21, 18, 0.38);
+}
+
+[data-theme="dark"] {
+  --bg-surface: #12110F;
+  --bg-subtle: #1B1916;
+  --bg-elevated: #1E1C18;
+  --bg-panel: #191714;
+  --ink-primary: #F3EFE6;
+  --ink-hover: #DDD7CB;
+  --ink-muted: #A69E92;
+  --ink-faint: #787166;
+  --border-hairline: #2C2924;
+  --border-strong: #3D3831;
+  --border-board: #3A352E;
+  --board-frame: #3D3831;
+  --die-surface: #1E1C18;
+  --die-muted-bg: #25221D;
+  --ink-danger: #F87171;
+  --ink-danger-hover: #FCA5A5;
+  --bg-danger-subtle: rgba(248, 113, 113, 0.12);
+  --ink-warning: #FBBF24;
+  --ink-success: #4ADE80;
+  --overlay-scrim: rgba(0, 0, 0, 0.65);
 }
 
 body {
@@ -15,6 +53,7 @@ body {
   font-family: var(--font-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
   margin: 0;
   min-height: 100vh;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 h1,

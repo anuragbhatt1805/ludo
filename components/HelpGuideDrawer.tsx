@@ -284,17 +284,17 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
         type="button"
         aria-label="Close rules guide"
         onClick={onClose}
-        className="fixed inset-0 bg-[#171512]/35 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-[var(--overlay-scrim)] backdrop-blur-[1px]"
       />
 
       {/* Right slider panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-[100vw] flex-col border-l border-[#E5E1D9] bg-[#F9F7F2] pb-[env(safe-area-inset-bottom)] text-[#171512] shadow-xl sm:max-w-md">
-        <header className="flex items-center justify-between border-b border-[#E5E1D9] px-5 py-4">
+      <aside className="relative z-10 flex h-full w-full max-w-[100vw] flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--ink-primary)] shadow-xl sm:max-w-md">
+        <header className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
           <div>
-            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
               Tabletop Manual
             </p>
-            <h2 className="mt-0.5 text-2xl font-semibold leading-tight text-[#171512]">
+            <h2 className="mt-0.5 text-2xl font-semibold leading-tight text-[var(--ink-primary)]">
               Rules &amp; Guide
             </h2>
           </div>
@@ -302,13 +302,13 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
             type="button"
             onClick={onClose}
             aria-label="Close guide"
-            className="border border-[#E5E1D9] bg-white px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#171512] transition hover:border-[#171512]"
+            className="border border-[var(--border-hairline)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]"
           >
             Close
           </button>
         </header>
 
-        <div className="flex-1 divide-y divide-[#E5E1D9] overflow-y-auto px-5 py-2">
+        <div className="flex-1 divide-y divide-[var(--border-hairline)] overflow-y-auto px-5 py-2">
           {GUIDE_SECTIONS.map((section) => {
             const isOpen = expandedId === section.id;
             return (
@@ -319,16 +319,16 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
                   onClick={() => setExpandedId(isOpen ? "" : section.id)}
                   className="flex w-full items-center justify-between gap-3 py-4 text-left transition hover:opacity-75"
                 >
-                  <div className="flex items-center gap-3 text-[#171512]">
+                  <div className="flex items-center gap-3 text-[var(--ink-primary)]">
                     <SectionIcon id={section.id} />
                     <div>
-                      <h3 className="text-base font-semibold text-[#171512]">
+                      <h3 className="text-base font-semibold text-[var(--ink-primary)]">
                         {section.title}
                       </h3>
-                      <p className="text-xs text-[#6B655D]">{section.subtitle}</p>
+                      <p className="text-xs text-[var(--ink-muted)]">{section.subtitle}</p>
                     </div>
                   </div>
-                  <span className="text-xs font-medium text-[#6B655D]">
+                  <span className="text-xs font-medium text-[var(--ink-muted)]">
                     {isOpen ? "−" : "+"}
                   </span>
                 </button>
@@ -338,19 +338,19 @@ export function HelpGuideDrawer({ open, onClose }: HelpGuideDrawerProps) {
                     {section.items.map((item) => (
                       <li
                         key={item.title}
-                        className="border-l-2 border-[#E5E1D9] pl-3.5"
+                        className="border-l-2 border-[var(--border-hairline)] pl-3.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#171512]">
+                          <span className="text-xs font-semibold text-[var(--ink-primary)]">
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="border border-[#171512] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[#171512]">
+                            <span className="border border-[var(--ink-primary)] px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-[var(--ink-primary)]">
                               {item.badge}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[#6B655D]">
+                        <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
                           {item.description}
                         </p>
                       </li>

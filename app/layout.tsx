@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import { AdSenseScript } from "@/components/AdSenseScript";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { isValidAdSenseClient } from "@/lib/ads";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,16 +40,28 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="min-h-dvh antialiased selection:bg-[#171512] selection:text-[#F9F7F2]">
-        <AdSenseScript />
-        <header className="mx-auto flex w-full max-w-7xl items-center justify-between border-b border-[#E5E1D9] px-4 py-3.5 sm:px-8">
-          <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
-            Tabletop Edition · No. 01
-          </span>
-          <BrandLogo />
-        </header>
-        {children}
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${inter.variable} ${playfair.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-dvh antialiased selection:bg-[var(--ink-primary)] selection:text-[var(--bg-surface)]">
+        <ThemeProvider>
+          <AdSenseScript />
+          <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5 sm:px-8">
+            <span className="truncate text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+              Tabletop Edition · No. 01
+            </span>
+            <div className="flex shrink-0 items-center gap-4">
+              <ThemeToggle />
+              <BrandLogo />
+            </div>
+          </header>
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
