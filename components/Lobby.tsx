@@ -23,6 +23,27 @@ const HOUSE_LABELS: Record<number, string> = {
   8: "Octagon",
 };
 
+function BoardShapeIcon({ sides }: { sides: number }) {
+  const pts: string[] = [];
+  for (let i = 0; i < sides; i += 1) {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / sides + (sides === 4 ? Math.PI / 4 : 0);
+    const r = sides === 4 ? 10.5 : 9.5;
+    pts.push(`${(12 + Math.cos(angle) * r).toFixed(1)},${(12 + Math.sin(angle) * r).toFixed(1)}`);
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <polygon
+        points={pts.join(" ")}
+        fill="currentColor"
+        fillOpacity={0.18}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function Lobby({
   snapshot,
   onSelectColour,
@@ -74,9 +95,9 @@ export function Lobby({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 sm:space-y-5">
-      {/* Arena Header Ticket */}
-      <section className="overflow-hidden rounded-2xl border border-white/15 bg-slate-900/80 shadow-[0_20px_50px_rgba(2,6,23,0.65)] backdrop-blur-md">
+    <div className="mx-auto w-full max-w-3xl space-y-4">
+      {/* Match Invite & Room Code Banner */}
+      <section className="overflow-hidden rounded-2xl border border-white/15 bg-slate-950/75 shadow-[0_20px_50px_rgba(2,6,23,0.7)] backdrop-blur-md">
         <div
           className="h-1 w-full bg-gradient-to-r from-[#ef233c] via-[#16a34a] via-[#facc15] to-[#0ea5e9]"
           aria-hidden="true"
@@ -84,11 +105,8 @@ export function Lobby({
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-indigo-300">
-                Game Lobby
-              </span>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   allReady
                     ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
                     : "border border-amber-300/30 bg-amber-500/15 text-amber-200"
@@ -101,23 +119,23 @@ export function Lobby({
                   aria-hidden="true"
                 />
                 {snapshot.players.length < 2
-                  ? "Need 2+ Players"
+                  ? "Invite Friends to Play"
                   : allReady
-                    ? "Ready to Launch"
+                    ? "Ready to Roll!"
                     : `${readyCount}/${snapshot.players.length} Ready`}
               </span>
             </div>
 
-            <div className="mt-1 flex items-center gap-2.5">
+            <div className="mt-1.5 flex items-center gap-2.5">
               <h1 className="font-mono text-2xl font-bold tracking-widest text-white sm:text-3xl">
                 {snapshot.inviteCode}
               </h1>
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="touch-manipulation rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[11px] font-semibold text-white/75 transition hover:bg-white/15 hover:text-white"
+                className="touch-manipulation rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-white/75 transition hover:bg-white/15 hover:text-white"
               >
-                {copiedCode ? "Copied" : "Copy Code"}
+                {copiedCode ? "Copied!" : "Copy Code"}
               </button>
             </div>
           </div>
@@ -126,7 +144,7 @@ export function Lobby({
             <button
               type="button"
               onClick={handleCopyLink}
-              className={`flex-1 touch-manipulation rounded-xl border px-3.5 py-2 text-sm font-semibold transition sm:flex-none ${
+              className={`flex-1 touch-manipulation rounded-xl border px-4 py-2 text-sm font-bold transition sm:flex-none ${
                 copiedLink
                   ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-100"
                   : "border-white/25 bg-white/10 text-white hover:bg-white/20"
@@ -138,7 +156,7 @@ export function Lobby({
               type="button"
               disabled={busy}
               onClick={() => runAction(onLeave)}
-              className="touch-manipulation rounded-xl border border-red-400/40 bg-red-950/60 px-3.5 py-2 text-sm font-semibold text-red-100 transition hover:bg-red-900/70 disabled:opacity-50"
+              className="touch-manipulation rounded-xl border border-red-400/40 bg-red-950/60 px-3.5 py-2 text-sm font-bold text-red-100 transition hover:bg-red-900/70 disabled:opacity-50"
             >
               Leave
             </button>
@@ -155,15 +173,13 @@ export function Lobby({
         </p>
       )}
 
-      {/* Visual Seat Roster */}
-      <section className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 shadow-xl backdrop-blur-md sm:p-5">
+      {/* Table Seats */}
+      <section className="rounded-2xl border border-white/15 bg-slate-950/70 p-4 shadow-xl backdrop-blur-md sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-white sm:text-lg">
-            Table Seats ({snapshot.players.length}/8)
+            Players at Table ({snapshot.players.length}/8)
           </h2>
-          <span className="text-xs text-white/60">
-            Invite friends to fill up to 8 seats
-          </span>
+          <span className="text-xs text-white/55">Pick a colour &amp; ready up</span>
         </div>
 
         <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -176,7 +192,7 @@ export function Lobby({
                 className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border px-3.5 py-3 transition ${
                   isSelf
                     ? "border-white/30 bg-white/10"
-                    : "border-white/10 bg-slate-950/55"
+                    : "border-white/10 bg-slate-900/70"
                 }`}
               >
                 <span
@@ -186,14 +202,14 @@ export function Lobby({
                 />
                 <div className="flex min-w-0 items-center gap-2.5 pl-1">
                   <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15"
                     style={{ backgroundColor: `${hex}22` }}
                   >
                     <PlayerSymbol colour={p.colour} size={22} />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate font-semibold text-white">
+                      <span className="truncate font-bold text-white">
                         {p.displayName}
                       </span>
                       {isSelf && (
@@ -203,8 +219,6 @@ export function Lobby({
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/60">
-                      <span>Seat {p.seat + 1}</span>
-                      <span>·</span>
                       <span>{COLOUR_META[p.colour].label}</span>
                       {p.isHost && (
                         <span className="rounded bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
@@ -216,10 +230,10 @@ export function Lobby({
                 </div>
 
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
                     p.ready
-                      ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
-                      : "border border-white/10 bg-white/5 text-white/65"
+                      ? "border border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
+                      : "border border-white/10 bg-white/5 text-white/60"
                   }`}
                 >
                   {p.ready ? "Ready ✓" : "Waiting"}
@@ -231,7 +245,7 @@ export function Lobby({
           {Array.from({ length: openPlaceholderCount }, (_, i) => (
             <li
               key={`open-${i}`}
-              className="flex items-center justify-between rounded-xl border border-dashed border-white/15 bg-black/15 px-3.5 py-3 text-xs text-white/45"
+              className="flex items-center justify-between rounded-xl border border-dashed border-white/15 bg-black/15 px-4 py-3 text-xs text-white/40"
             >
               <span>Open Seat</span>
               <span>Share invite link</span>
@@ -240,15 +254,15 @@ export function Lobby({
         </ul>
       </section>
 
-      {/* Token Colour & Launch Controls */}
-      <section className="rounded-2xl border border-white/15 bg-slate-900/75 p-4 shadow-xl backdrop-blur-md sm:p-5">
+      {/* Token Colour, Board Shape & Launch Dock */}
+      <section className="rounded-2xl border border-white/15 bg-slate-950/70 p-4 shadow-xl backdrop-blur-md sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-white sm:text-lg">
-            Choose Your Token Colour
+            Your Token Colour
           </h2>
           {self && (
-            <span className="text-xs text-white/65">
-              Playing as{" "}
+            <span className="text-xs text-white/70">
+              Selected:{" "}
               <strong className="text-white">{COLOUR_META[self.colour].label}</strong>
             </span>
           )}
@@ -272,7 +286,7 @@ export function Lobby({
                     ? "border-white bg-white/15 font-bold shadow-md ring-2 ring-white/40"
                     : isTaken
                       ? "cursor-not-allowed border-white/5 bg-black/25 opacity-35"
-                      : "border-white/15 bg-slate-950/60 hover:border-white/45 hover:bg-white/5"
+                      : "border-white/15 bg-slate-900/75 hover:border-white/45 hover:bg-white/5"
                 }`}
               >
                 <span
@@ -291,11 +305,9 @@ export function Lobby({
           {snapshot.you.isHost && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold uppercase tracking-wider text-white/75">
-                  Board Size
-                </span>
+                <span className="font-bold text-white/85">Board Shape</span>
                 <span className="text-white/55">
-                  Must fit at least {minHouses} houses
+                  At least {minHouses} houses for {snapshot.players.length} players
                 </span>
               </div>
               <div
@@ -313,16 +325,17 @@ export function Lobby({
                       disabled={disabled}
                       aria-pressed={active}
                       onClick={() => setHouseCount(n)}
-                      className={`flex touch-manipulation flex-col items-center rounded-xl border px-2 py-2 text-center transition ${
+                      className={`flex touch-manipulation flex-col items-center gap-0.5 rounded-xl border px-1.5 py-2 text-center transition ${
                         active
-                          ? "border-indigo-400 bg-indigo-500/25 text-white ring-1 ring-indigo-300/60"
+                          ? "border-amber-300/70 bg-amber-400/15 text-amber-100 ring-1 ring-amber-300/50"
                           : disabled
                             ? "cursor-not-allowed border-white/5 bg-black/20 text-white/25"
-                            : "border-white/15 bg-slate-950/60 text-white/80 hover:border-white/40"
+                            : "border-white/15 bg-slate-900/70 text-white/80 hover:border-white/40"
                       }`}
                     >
-                      <span className="text-sm font-bold">{n}</span>
-                      <span className="text-[10px] opacity-75">
+                      <BoardShapeIcon sides={n} />
+                      <span className="text-xs font-bold">{n}</span>
+                      <span className="text-[9px] opacity-75">
                         {HOUSE_LABELS[n]}
                       </span>
                     </button>
@@ -337,10 +350,10 @@ export function Lobby({
               type="button"
               disabled={busy}
               onClick={() => runAction(() => onToggleReady(!self?.ready))}
-              className={`w-full touch-manipulation rounded-xl px-5 py-3 font-semibold transition active:translate-y-[1px] disabled:opacity-50 sm:w-auto ${
+              className={`w-full touch-manipulation rounded-xl px-5 py-3 font-bold transition active:translate-y-[1px] disabled:opacity-50 sm:w-auto ${
                 self?.ready
-                  ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"
-                  : "bg-[#4f46e5] text-white shadow-[0_3px_0_0_#312e81] hover:bg-[#6366f1]"
+                  ? "border border-emerald-400/45 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"
+                  : "bg-[#4f46e5] text-white shadow-[0_4px_0_0_#312e81] hover:bg-[#6366f1]"
               }`}
             >
               {self?.ready ? "Cancel Ready" : "Mark Ready"}
@@ -353,12 +366,12 @@ export function Lobby({
                 onClick={() =>
                   onStartGame && runAction(() => onStartGame(effectiveHouseCount))
                 }
-                className="w-full touch-manipulation rounded-xl bg-white px-6 py-3 font-bold text-[#0f172a] shadow-[0_3px_0_0_#cbd5e1] transition hover:bg-white/90 active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:w-auto"
+                className="w-full touch-manipulation rounded-xl bg-white px-6 py-3 font-extrabold text-[#0f172a] shadow-[0_4px_0_0_#cbd5e1] transition hover:bg-white/90 active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none sm:w-auto"
               >
                 Start Game
               </button>
             ) : (
-              <p className="text-center text-xs text-white/65 sm:text-right">
+              <p className="text-center text-xs text-white/70 sm:text-right">
                 {allReady
                   ? `All set! Waiting for ${hostPlayer?.displayName ?? "the host"} to start…`
                   : "Tap Mark Ready once your colour is picked."}

@@ -5,37 +5,35 @@ import { HomeFlow } from "@/components/HomeFlow";
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] max-w-2xl flex-col items-center justify-center px-3 py-5 sm:px-4 sm:py-8">
-      {/* Playful Ludo tabletop crest */}
-      <div className="mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-slate-900/80 px-3 py-1.5 shadow-lg">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#ef233c]" aria-hidden="true" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#16a34a]" aria-hidden="true" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#facc15]" aria-hidden="true" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#0ea5e9]" aria-hidden="true" />
-        <span className="ml-1 text-[11px] font-semibold uppercase tracking-widest text-white/75">
-          Tabletop Arena
-        </span>
+      {/* Playful Ludo board & die crest */}
+      <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-slate-950/80 shadow-[0_14px_30px_rgba(2,6,23,0.7)]">
+        <svg viewBox="0 0 64 64" className="h-12 w-12" aria-hidden="true">
+          <rect x="6" y="6" width="24" height="24" rx="5" fill="#ef233c" />
+          <rect x="34" y="6" width="24" height="24" rx="5" fill="#16a34a" />
+          <rect x="6" y="34" width="24" height="24" rx="5" fill="#0ea5e9" />
+          <rect x="34" y="34" width="24" height="24" rx="5" fill="#facc15" />
+          <rect x="20" y="20" width="24" height="24" rx="6" fill="#ffffff" stroke="#0f172a" strokeWidth="2.5" />
+          <circle cx="27" cy="27" r="2.3" fill="#dc2626" />
+          <circle cx="37" cy="27" r="2.3" fill="#dc2626" />
+          <circle cx="32" cy="32" r="2.3" fill="#dc2626" />
+          <circle cx="27" cy="37" r="2.3" fill="#dc2626" />
+          <circle cx="37" cy="37" r="2.3" fill="#dc2626" />
+        </svg>
       </div>
 
       <h1 className="text-center text-4xl font-bold tracking-tight sm:text-5xl">
         Ludo
       </h1>
       <p className="mt-2 max-w-md text-center text-sm text-white/80 sm:text-base">
-        Host private rooms for 2 to 8 players on custom 4 to 8 house boards with
-        pairs, safe stars, and live turns.
+        Gather 2 to 8 players on custom boards with pairs, safe stars, and live turns.
       </p>
 
-      <div className="mb-6 mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-white/75 sm:mb-7">
-        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-          2–8 Players
-        </span>
-        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-          4–8 House Boards
-        </span>
+      <div className="mb-6 mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
         <Link
           href="/how-to-play"
-          className="rounded-full border border-amber-300/30 bg-amber-500/10 px-2.5 py-1 text-amber-200 transition hover:bg-amber-500/20"
+          className="rounded-full border border-amber-300/35 bg-amber-500/15 px-3 py-1 text-amber-200 transition hover:bg-amber-500/25"
         >
-          ? Rules &amp; Guide
+          ? Rules &amp; How to Play
         </Link>
       </div>
 

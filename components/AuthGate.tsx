@@ -227,43 +227,34 @@ export function AuthGate({
   }
 
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-slate-900/75 shadow-[0_20px_50px_rgba(2,6,23,0.65)] backdrop-blur-md">
+    <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-slate-950/75 shadow-[0_20px_50px_rgba(2,6,23,0.7)] backdrop-blur-md">
       <div
         className="h-1 w-full bg-gradient-to-r from-[#ef233c] via-[#16a34a] via-[#facc15] to-[#0ea5e9]"
         aria-hidden="true"
       />
       <div className="p-4 sm:p-6">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-300">
-              {currentUser ? "Player Profile" : "Step 1 · Player Tag"}
-            </p>
-            <h2 className="mt-0.5 text-xl font-bold text-white">Player Sign-In</h2>
-          </div>
-          {currentUser && (
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                currentUser.isAnonymous
-                  ? "border border-amber-300/30 bg-amber-500/15 text-amber-200"
-                  : "border border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
-              }`}
-            >
-              {currentUser.isAnonymous ? "Guest Pass" : "Google Verified"}
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xl font-bold text-white">
+            {currentUser ? "Your Player Name" : "Enter Your Name"}
+          </h2>
+          {currentUser && !currentUser.isAnonymous && (
+            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
+              Google Linked
             </span>
           )}
         </div>
 
-        <p className="mt-1.5 text-xs leading-relaxed text-white/75 sm:text-sm">
+        <p className="mt-1 text-xs leading-relaxed text-white/70 sm:text-sm">
           {currentUser
             ? currentUser.isAnonymous
-              ? "Playing as guest. Upgrade with Google to rejoin mid-game and keep match history."
-              : `Signed in as ${currentUser.email ?? "Google user"}.`
-            : "Enter a display name (2–20 characters) to continue as a guest or sign in with Google."}
+              ? "Playing as a guest. Link Google anytime to keep your trophy shelf."
+              : `Signed in as ${currentUser.email ?? "Google player"}.`
+            : "Pick a name (2–20 characters) to jump right in or sign in with Google."}
         </p>
 
-        <form onSubmit={handleGuestSignIn} className="mt-4 space-y-4">
+        <form onSubmit={handleGuestSignIn} className="mt-4 space-y-3.5">
           <div>
-            <label htmlFor="displayName" className="block text-xs font-semibold uppercase tracking-wider text-white/80">
+            <label htmlFor="displayName" className="sr-only">
               Display Name
             </label>
             <input
@@ -275,8 +266,8 @@ export function AuthGate({
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="e.g. AceRoller"
-              className="mt-1.5 w-full rounded-xl border border-white/20 bg-slate-950/70 px-3.5 py-2.5 text-base font-medium text-white placeholder:text-white/35 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/30 focus:outline-none sm:text-sm"
+              placeholder="Player name (e.g. AceRoller)"
+              className="w-full rounded-xl border border-white/20 bg-slate-900/85 px-3.5 py-2.5 text-base font-semibold text-white placeholder:font-normal placeholder:text-white/35 focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -296,7 +287,7 @@ export function AuthGate({
             <button
               type="submit"
               disabled={busy}
-              className="w-full touch-manipulation rounded-xl bg-[#4f46e5] px-4 py-2.5 font-semibold text-white shadow-[0_3px_0_0_#312e81] transition hover:bg-[#6366f1] active:translate-y-[1px] disabled:opacity-50"
+              className="w-full touch-manipulation rounded-xl bg-[#4f46e5] px-4 py-2.5 font-bold text-white shadow-[0_3px_0_0_#312e81] transition hover:bg-[#6366f1] active:translate-y-[1px] disabled:opacity-50"
             >
               {currentUser ? "Continue" : "Continue as Guest"}
             </button>
@@ -306,7 +297,7 @@ export function AuthGate({
                 type="button"
                 disabled={busy}
                 onClick={handleGoogleAuth}
-                className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-white/25 bg-white px-4 py-2.5 font-semibold text-[#0f172a] transition hover:bg-white/90 active:translate-y-[1px] disabled:opacity-50"
+                className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-white/25 bg-white px-4 py-2.5 font-bold text-[#0f172a] shadow-[0_3px_0_0_#cbd5e1] transition hover:bg-white/90 active:translate-y-[1px] disabled:opacity-50"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
                   <path

@@ -43,33 +43,33 @@ export function Timer({ deadlineAt, serverTime, activeLabel }: TimerProps) {
   const warning = secondsLeft <= 10 && secondsLeft > 5;
 
   return (
-    <div className="space-y-1.5" aria-label={`Turn timer for ${activeLabel}`}>
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-white/70">Time left</span>
-        <span
-          className={`font-mono text-sm font-bold ${
-            urgent
-              ? "text-red-300"
-              : warning
-                ? "text-amber-300"
-                : "text-white"
-          }`}
-        >
-          {secondsLeft}s
-        </span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+    <div
+      className="flex items-center gap-2.5"
+      aria-label={`Turn timer for ${activeLabel}: ${secondsLeft} seconds`}
+    >
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/40 ring-1 ring-white/10">
         <div
-          className={`h-full transition-all duration-200 ${
+          className={`h-full rounded-full transition-all duration-200 ${
             urgent
-              ? "bg-red-400"
+              ? "animate-pulse bg-gradient-to-r from-red-500 to-rose-400"
               : warning
-                ? "bg-amber-400"
-                : "bg-emerald-400"
+                ? "bg-gradient-to-r from-amber-500 to-yellow-300"
+                : "bg-gradient-to-r from-emerald-500 to-teal-300"
           }`}
           style={{ width: `${pct}%` }}
         />
       </div>
+      <span
+        className={`min-w-[2.25rem] text-right font-mono text-xs font-extrabold ${
+          urgent
+            ? "text-red-300"
+            : warning
+              ? "text-amber-300"
+              : "text-emerald-200"
+        }`}
+      >
+        {secondsLeft}s
+      </span>
     </div>
   );
 }

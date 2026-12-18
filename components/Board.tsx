@@ -23,7 +23,7 @@ import {
 import type { GameEvent, GameState, Move, TokenTuple } from "@/lib/game/types";
 import type { LobbyPlayerView, RoomSnapshot } from "@/lib/server/repo";
 import { AdSlot } from "./AdSlot";
-import { Die } from "./Die";
+import { Die, MiniDieFace } from "./Die";
 import { HelpGuideDrawer } from "./HelpGuideDrawer";
 import { PlayerSymbol } from "./PlayerSymbol";
 import { Timer } from "./Timer";
@@ -669,62 +669,88 @@ export function Board({
     setConfirmLeaveOpen(true);
   }
 
+  const activeColourHex = activePlayer
+    ? COLOUR_META[activePlayer.colour].hex
+    : "#6366f1";
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 sm:gap-4 lg:flex-row lg:items-start lg:justify-center">
-      {/* SVG Board with snug card wrap, zoom & centered pan support */}
-      <div className="w-full rounded-2xl border border-white/15 bg-slate-900/60 p-2 shadow-2xl sm:p-2.5 lg:w-fit">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-white/75">
+    <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 lg:flex-row lg:items-start lg:justify-center lg:gap-6">
+      {/* Board on felt tabletop (no outer SaaS card) */}
+      <div className="flex w-full flex-col items-center lg:w-auto">
+        <div className="mb-2 flex w-full max-w-[min(94vw,70dvh)] flex-wrap items-center justify-between gap-2 text-xs lg:w-[min(60vw,82dvh)] lg:max-w-[760px]">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-white/85">
-              {state.houseCount}-House Board
-            </span>
             {state.phase !== "finished" && (
               <span
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-semibold shadow-sm backdrop-blur-sm ${
                   isMyTurn
-                    ? "bg-indigo-500/25 text-indigo-200 ring-1 ring-indigo-400/40"
-                    : "bg-white/10 text-white/70"
+                    ? "border-amber-300/45 bg-amber-400/15 text-amber-100"
+                    : "border-white/15 bg-slate-950/65 text-white/85"
                 }`}
               >
-                {isMyTurn
-                  ? state.phase === "rolling"
-                    ? "Your Turn · Roll"
-                    : "Your Turn · Move"
-                  : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
+                <span
+                  className="h-2.5 w-2.5 rounded-full ring-2 ring-white/40"
+                  style={{ backgroundColor: activeColourHex }}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isViewer
+                    ? "Spectating"
+                    : isMyTurn
+                      ? state.phase === "rolling"
+                        ? "Your Turn · Roll!"
+                        : "Your Turn · Move"
+                      : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
+                </span>
               </span>
             )}
+            <span className="hidden rounded-full border border-white/10 bg-slate-950/55 px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wider text-white/65 sm:inline-block">
+              #{room.inviteCode}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="flex touch-manipulation items-center gap-1 rounded border border-amber-300/40 bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-100 transition hover:bg-amber-500/25 sm:py-0.5"
+              className="flex touch-manipulation items-center gap-1 rounded-full border border-amber-300/40 bg-amber-500/15 px-3 py-1 font-semibold text-amber-100 transition hover:bg-amber-500/25"
             >
               <span aria-hidden="true">?</span>
-              <span>Rules &amp; Guide</span>
+              <span>Rules</span>
             </button>
-            <div className="flex items-center gap-1" role="group" aria-label="Board zoom">
+            <div
+              className="flex items-center rounded-full border border-white/15 bg-slate-950/65 p-0.5"
+              role="group"
+              aria-label="Board zoom"
+            >
               {([1, 1.5, 2] as const).map((z) => (
                 <button
                   key={z}
                   type="button"
                   onClick={() => setZoom(z)}
                   aria-pressed={zoom === z}
-                  className={`touch-manipulation rounded px-2 py-1 font-semibold sm:py-0.5 ${
+                  className={`touch-manipulation rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
                     zoom === z
                       ? "bg-white text-[#0f172a]"
-                      : "bg-white/10 text-white hover:bg-white/20"
+                      : "text-white/75 hover:text-white"
                   }`}
                 >
                   {z}x
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={handleLeaveClick}
+              disabled={leaving}
+              className="touch-manipulation rounded-full border border-red-400/35 bg-red-950/65 px-3 py-1 font-semibold text-red-100 transition hover:bg-red-900/75 disabled:opacity-50"
+            >
+              Leave
+            </button>
           </div>
         </div>
         <div
           ref={boardScrollRef}
-          className="max-h-[70dvh] w-full overflow-auto rounded-xl sm:max-h-[78dvh] lg:max-h-[86dvh]"
+          className="max-h-[70dvh] w-full overflow-auto rounded-2xl sm:max-h-[78dvh] lg:max-h-[86dvh]"
         >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
@@ -740,8 +766,8 @@ export function Board({
             }
             className={`${
               zoom === 1
-                ? "mx-auto aspect-square w-full max-w-[min(94vw,70dvh)] lg:w-[min(60vw,82dvh)] lg:max-w-[760px]"
-                : ""
+                ? "mx-auto aspect-square w-full max-w-[min(94vw,70dvh)] drop-shadow-[0_22px_50px_rgba(2,6,23,0.8)] lg:w-[min(60vw,82dvh)] lg:max-w-[760px]"
+                : "drop-shadow-[0_22px_50px_rgba(2,6,23,0.8)]"
             } block h-auto select-none`}
             role="img"
             aria-label={`${state.houseCount}-house Ludo board`}
@@ -1086,44 +1112,34 @@ export function Board({
         </div>
       </div>
 
-      {/* Side HUD */}
-      <aside className="flex w-full flex-col gap-3 sm:gap-4 lg:w-80">
-        <div className="rounded-2xl border border-white/15 bg-black/25 p-3 shadow-xl sm:p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] uppercase tracking-wider text-white/60 sm:text-xs">
-                Room {room.inviteCode}
-              </p>
-              <p className="truncate text-sm font-semibold">
+      {/* Side Tabletop Dock: Felt Dice Tray & Player Nameplates */}
+      <aside className="flex w-full flex-col gap-3 sm:gap-3.5 lg:w-80">
+        {/* Felt Dice Tray */}
+        <div className="sticky bottom-2 z-30 flex flex-col gap-3 rounded-2xl border border-white/15 bg-slate-950/90 p-3.5 shadow-[0_18px_40px_rgba(2,6,23,0.75)] backdrop-blur-md lg:static lg:bg-slate-950/75">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              {activePlayer && (
+                <PlayerSymbol colour={activePlayer.colour} size={18} />
+              )}
+              <span className="truncate text-sm font-bold text-white">
                 {isViewer
                   ? "Viewer Mode"
                   : isMyTurn
                     ? "Your Turn"
                     : `${activePlayer?.displayName ?? "Opponent"}'s Turn`}
-              </p>
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={handleLeaveClick}
-              disabled={leaving}
-              className="shrink-0 touch-manipulation rounded-lg border border-red-400/40 bg-red-950/60 px-3 py-1.5 text-xs font-semibold text-red-100 hover:bg-red-900/70 disabled:opacity-50"
-            >
-              Leave
-            </button>
+            <div className="w-28 shrink-0">
+              <Timer
+                key={deadlineAt ?? "no-deadline"}
+                deadlineAt={deadlineAt}
+                serverTime={serverTime}
+                activeLabel={activePlayer?.displayName ?? "current player"}
+              />
+            </div>
           </div>
 
-          <div className="mt-2.5 sm:mt-3">
-            <Timer
-              key={deadlineAt ?? "no-deadline"}
-              deadlineAt={deadlineAt}
-              serverTime={serverTime}
-              activeLabel={activePlayer?.displayName ?? "current player"}
-            />
-          </div>
-        </div>
-
-        <div className="sticky bottom-2 z-30 flex flex-col gap-2.5 rounded-2xl border border-white/20 bg-[#0b1120]/95 p-3 shadow-xl backdrop-blur-md sm:p-4 lg:static lg:items-center lg:gap-3 lg:border-white/15 lg:bg-black/25 lg:backdrop-blur-none">
-          <div className="flex items-center gap-3 lg:flex-col">
+          <div className="flex items-center gap-3.5 lg:flex-col">
             <Die
               value={lastDie}
               canRoll={isMyTurn && state.phase === "rolling"}
@@ -1135,76 +1151,68 @@ export function Board({
               }}
             />
 
-            <div className="min-w-0 flex-1 space-y-1.5 lg:w-full lg:flex-none lg:text-center">
-              <p className="text-left text-xs text-white/80 lg:text-center">
+            <div className="min-w-0 flex-1 space-y-2 lg:w-full lg:flex-none lg:text-center">
+              <p className="text-left text-xs font-medium text-white/80 lg:text-center">
                 {isRolling
                   ? "Rolling die…"
                   : state.phase === "rolling"
                     ? isMyTurn
                       ? (
                         <>
-                          <span className="sm:hidden">Tap the die to roll.</span>
+                          <span className="sm:hidden">Tap the die to roll!</span>
                           <span className="hidden sm:inline">
-                            Click the die or press{" "}
-                            <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                            Tap die or press{" "}
+                            <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                               Space
-                            </kbd>{" "}
-                            to roll.
+                            </kbd>
                           </span>
                         </>
                       )
-                      : "Waiting for roll…"
+                      : `Waiting on ${activePlayer?.displayName ?? "player"}…`
                     : state.phase === "moving"
                       ? isMyTurn
-                        ? "Select a number & highlighted token."
-                        : "Waiting for move…"
-                      : "Game finished."}
+                        ? "Tap a glowing token on the board"
+                        : "Choosing a move…"
+                      : "Match finished!"}
               </p>
 
               {(state.sequence.length > 0 || state.pending.length > 0) && (
-                <div className="w-full space-y-1.5 border-t border-white/10 pt-2 lg:pt-3">
-                  {state.sequence.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-white/60">Rolled:</span>
-                      {state.sequence.map((n, i) => (
-                        <span
-                          key={i}
-                          className="rounded bg-white/15 px-2 py-0.5 font-bold"
+                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2 lg:justify-center">
+                  {state.pending.length > 0 ? (
+                    state.pending.map((n, i) => {
+                      const usable = usableNumbers.includes(n);
+                      const active = n === selectedNumber;
+                      return (
+                        <button
+                          key={`${n}-${i}`}
+                          type="button"
+                          disabled={!usable}
+                          title={usable ? `Use roll ${n}` : `${n} has no legal move`}
+                          onClick={() => {
+                            setPreferredNumber(n);
+                            setPairChoice(null);
+                          }}
+                          className={`touch-manipulation rounded-lg p-0.5 transition ${
+                            !usable
+                              ? "cursor-not-allowed opacity-45"
+                              : active
+                                ? "ring-2 ring-amber-300 scale-105"
+                                : "opacity-80 hover:opacity-100"
+                          }`}
                         >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {state.pending.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="text-white/60">Unused:</span>
-                      {state.pending.map((n, i) => {
-                        const usable = usableNumbers.includes(n);
-                        const active = n === selectedNumber;
-                        return (
-                          <button
-                            key={`${n}-${i}`}
-                            type="button"
-                            disabled={!usable}
-                            onClick={() => {
-                              setPreferredNumber(n);
-                              setPairChoice(null);
-                            }}
-                            className={`touch-manipulation rounded px-2.5 py-1 font-bold transition ${
-                              !usable
-                                ? "cursor-not-allowed bg-white/5 text-white/35 line-through"
-                                : active
-                                  ? "bg-white text-[#0f172a]"
-                                  : "bg-white/15 text-white hover:bg-white/25"
-                            }`}
-                          >
-                            {n}
-                          </button>
-                        );
-                      })}
-                    </div>
+                          <MiniDieFace
+                            value={n}
+                            active={active && usable}
+                            muted={!usable}
+                            size={30}
+                          />
+                        </button>
+                      );
+                    })
+                  ) : (
+                    state.sequence.map((n, i) => (
+                      <MiniDieFace key={i} value={n} size={26} />
+                    ))
                   )}
                 </div>
               )}
@@ -1212,9 +1220,9 @@ export function Board({
           </div>
 
           {pairChoice && (
-            <div className="w-full space-y-2 rounded-xl border border-amber-300/40 bg-amber-950/40 p-2.5 sm:p-3">
-              <p className="text-xs font-semibold text-amber-100">
-                Move stacked tokens with {pairChoice.pairMove.number}:
+            <div className="w-full space-y-2 rounded-xl border border-amber-300/45 bg-amber-500/15 p-2.5 sm:p-3">
+              <p className="text-xs font-bold text-amber-100">
+                Stacked Tokens — Choose Move ({pairChoice.pairMove.number}):
               </p>
               <div className="flex gap-2">
                 <button
@@ -1225,7 +1233,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.pairMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-[#0f172a] sm:py-1.5"
+                  className="flex-1 touch-manipulation rounded-xl bg-white px-2.5 py-2 text-xs font-bold text-[#0f172a] shadow-[0_3px_0_0_#cbd5e1] transition active:translate-y-[1px]"
                 >
                   Pair (+{pairChoice.pairMove.number / 2})
                 </button>
@@ -1237,7 +1245,7 @@ export function Board({
                   onMouseLeave={() => setHoveredExplicitMove(null)}
                   onFocus={() => setHoveredExplicitMove(pairChoice.singleMove)}
                   onBlur={() => setHoveredExplicitMove(null)}
-                  className="flex-1 touch-manipulation rounded-lg bg-[#4f46e5] px-2.5 py-2 text-xs font-semibold text-white sm:py-1.5"
+                  className="flex-1 touch-manipulation rounded-xl bg-[#4f46e5] px-2.5 py-2 text-xs font-bold text-white shadow-[0_3px_0_0_#312e81] transition active:translate-y-[1px]"
                 >
                   Single (+{pairChoice.singleMove.number})
                 </button>
@@ -1246,121 +1254,102 @@ export function Board({
           )}
 
           {allLegalMoves.length > 0 && (
-            <div className="hidden w-full space-y-1.5 border-t border-white/10 pt-2 sm:block">
-              <p className="text-xs text-white/60">Move options:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {allLegalMoves.slice(0, 8).map((m, idx) => (
-                  <button
-                    key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => triggerMove(m)}
-                    onMouseEnter={() => setHoveredExplicitMove(m)}
-                    onMouseLeave={() => setHoveredExplicitMove(null)}
-                    onFocus={() => setHoveredExplicitMove(m)}
-                    onBlur={() => setHoveredExplicitMove(null)}
-                    className="touch-manipulation rounded border border-white/20 bg-white/10 px-2 py-1 text-xs font-medium hover:bg-white/25"
-                  >
-                    {m.mode === "pair"
-                      ? `Pair T${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
-                      : `T${m.tokenIds[0]! + 1} (${m.number})`}
-                  </button>
-                ))}
-              </div>
+            <div className="hidden w-full flex-wrap justify-center gap-1.5 border-t border-white/10 pt-2 sm:flex">
+              {allLegalMoves.slice(0, 8).map((m, idx) => (
+                <button
+                  key={`${m.mode}-${m.number}-${m.tokenIds.join("-")}-${idx}`}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => triggerMove(m)}
+                  onMouseEnter={() => setHoveredExplicitMove(m)}
+                  onMouseLeave={() => setHoveredExplicitMove(null)}
+                  onFocus={() => setHoveredExplicitMove(m)}
+                  onBlur={() => setHoveredExplicitMove(null)}
+                  className="touch-manipulation rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/90 transition hover:border-amber-300/60 hover:bg-white/20"
+                >
+                  {m.mode === "pair"
+                    ? `Pair #${m.tokenIds.map((id) => id + 1).join("+")} (${m.number})`
+                    : `Token #${m.tokenIds[0]! + 1} (${m.number})`}
+                </button>
+              ))}
             </div>
           )}
 
           {error && (
-            <p role="alert" className="w-full rounded-lg bg-red-950/80 px-3 py-2 text-xs text-red-200">
+            <p role="alert" className="w-full rounded-xl bg-red-950/85 px-3 py-2 text-xs text-red-200">
               {error}
             </p>
           )}
         </div>
 
-        {/* Rich Player Cards */}
-        <div className="rounded-2xl border border-white/15 bg-black/25 p-3 shadow-xl sm:p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white/85">Players</h2>
-            <span className="text-[11px] text-white/50">
-              {room.players.filter((p) => p.state === "active").length} active
-            </span>
-          </div>
-          <ul className="mt-2.5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-1">
-            {room.players.map((p) => {
-              const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
-              const isSelf = p.userId === room.you.userId;
-              const isRemoved = p.state === "removed";
-              const misses = p.missCount ?? 0;
-              const summary = summarizePlayerTokens(
-                state.tokens[String(p.seat)],
-                state.houseCount,
-              );
-              const colourHex = COLOUR_META[p.colour].hex;
+        {/* Tabletop Player Nameplates */}
+        <ul className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-1">
+          {room.players.map((p) => {
+            const isTurn = p.seat === state.turnSeat && state.phase !== "finished";
+            const isSelf = p.userId === room.you.userId;
+            const isRemoved = p.state === "removed";
+            const misses = p.missCount ?? 0;
+            const summary = summarizePlayerTokens(
+              state.tokens[String(p.seat)],
+              state.houseCount,
+            );
+            const colourHex = COLOUR_META[p.colour].hex;
 
-              return (
-                <li
-                  key={p.userId}
-                  className={`rounded-xl border px-3 py-2.5 transition ${
-                    isTurn
-                      ? "border-indigo-400/60 bg-indigo-500/15 ring-1 ring-indigo-300/40"
-                      : isRemoved
-                        ? "border-white/5 bg-black/20 opacity-65"
-                        : "border-white/10 bg-black/25"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <PlayerSymbol colour={p.colour} size={18} />
-                      <span className="truncate font-semibold text-white">
-                        {p.displayName}
+            return (
+              <li
+                key={p.userId}
+                className={`relative overflow-hidden rounded-xl border px-3 py-2.5 backdrop-blur-sm transition ${
+                  isTurn
+                    ? "border-amber-300/60 bg-slate-900/90 shadow-[0_0_20px_rgba(251,191,36,0.2)]"
+                    : isRemoved
+                      ? "border-white/5 bg-slate-950/45 opacity-60"
+                      : "border-white/10 bg-slate-950/70"
+                }`}
+              >
+                <span
+                  className="absolute inset-y-0 left-0 w-1.5"
+                  style={{ backgroundColor: colourHex }}
+                  aria-hidden="true"
+                />
+                <div className="flex items-center justify-between gap-2 pl-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <PlayerSymbol colour={p.colour} size={18} />
+                    <span className="truncate font-bold text-white">
+                      {p.displayName}
+                    </span>
+                    {isSelf && (
+                      <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-white/90">
+                        You
                       </span>
-                      {isSelf && (
-                        <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">
-                          You
-                        </span>
-                      )}
-                      {isTurn && (
-                        <span className="rounded bg-indigo-500/35 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-100">
-                          Turn
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {misses > 0 && !isRemoved && !p.rank && (
-                        <span
-                          title={`${misses} of 5 consecutive timeouts before removal`}
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                            misses >= 3
-                              ? "bg-red-500/25 text-red-200"
-                              : "bg-amber-500/20 text-amber-200"
-                          }`}
-                        >
-                          {misses}/5 miss
-                        </span>
-                      )}
-                      {isRemoved ? (
-                        <span className="rounded bg-red-950/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-200">
-                          Left
-                        </span>
-                      ) : p.rank ? (
-                        <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-xs font-bold text-amber-200">
-                          #{p.rank}
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-medium text-white/70">
-                          {summary.goal}/4
-                        </span>
-                      )}
-                    </div>
+                    )}
                   </div>
 
-                  {!isRemoved && (
-                    <div
-                      className="mt-2 flex items-center justify-between gap-2"
-                      aria-label={`${p.displayName}: ${summary.goal} in goal, ${summary.safeCol} in safe column, ${summary.active} on track, ${summary.home} at home`}
-                    >
-                      <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {misses > 0 && !isRemoved && !p.rank && (
+                      <span
+                        title={`${misses} of 5 consecutive timeouts before removal`}
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          misses >= 3
+                            ? "bg-red-500/25 text-red-200"
+                            : "bg-amber-500/20 text-amber-200"
+                        }`}
+                      >
+                        {misses}/5
+                      </span>
+                    )}
+                    {isRemoved ? (
+                      <span className="rounded-full bg-red-950/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-200">
+                        Left
+                      </span>
+                    ) : p.rank ? (
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-[#0f172a]">
+                        #{p.rank}
+                      </span>
+                    ) : (
+                      <div
+                        className="flex items-center gap-1"
+                        aria-label={`${p.displayName}: ${summary.goal} of 4 reached goal`}
+                      >
                         {summary.stages.map((stage, idx) => (
                           <span
                             key={idx}
@@ -1370,15 +1359,15 @@ export function Board({
                                 : stage === "safe_col"
                                   ? "In Home Column"
                                   : stage === "active"
-                                    ? "On Main Track"
-                                    : "In Base Yard"
+                                    ? "On Board"
+                                    : "In Ghar"
                             }
                             className="inline-block h-2.5 w-2.5 rounded-full border"
                             style={
                               stage === "goal"
                                 ? {
-                                    backgroundColor: colourHex,
-                                    borderColor: "#fef08a",
+                                    backgroundColor: "#facc15",
+                                    borderColor: "#ffffff",
                                   }
                                 : stage === "safe_col"
                                   ? {
@@ -1387,7 +1376,7 @@ export function Board({
                                     }
                                   : stage === "active"
                                     ? {
-                                        backgroundColor: `${colourHex}55`,
+                                        backgroundColor: colourHex,
                                         borderColor: colourHex,
                                       }
                                     : {
@@ -1398,20 +1387,13 @@ export function Board({
                           />
                         ))}
                       </div>
-                      <span className="text-[10px] text-white/55">
-                        {summary.goal === 4
-                          ? "Finished"
-                          : summary.active + summary.safeCol > 0
-                            ? `${summary.active + summary.safeCol} out`
-                            : "All home"}
-                      </span>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
 
         <AdSlot
           slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_BOARD}

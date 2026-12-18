@@ -261,18 +261,18 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] w-full max-w-[98vw] flex-col justify-start px-2 py-2 sm:max-w-[96vw] sm:px-3 sm:py-3 lg:justify-center xl:max-w-[86vw]">
+    <main className="mx-auto flex min-h-[calc(100dvh-3.25rem)] w-full max-w-7xl flex-col justify-start px-2.5 pb-4 pt-1 sm:px-4 lg:justify-center">
       <EventAnimator
         events={gamePayload?.events ?? []}
         players={snapshot.players}
       />
-      <div className="mb-1.5 flex items-center justify-end text-[11px] text-white/60 sm:mb-2 sm:text-xs">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="mb-1.5 flex items-center justify-end text-[11px] text-white/55">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-0.5">
           <span
-            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
+            className={`h-1.5 w-1.5 rounded-full ${connected ? "bg-emerald-400" : "animate-pulse bg-amber-400"}`}
             aria-hidden="true"
           />
-          {connected ? "Live connected" : "Reconnecting…"}
+          {connected ? "Connected" : "Reconnecting…"}
         </span>
       </div>
 
