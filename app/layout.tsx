@@ -40,7 +40,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body className="min-h-dvh antialiased selection:bg-[#171512] selection:text-[#F9F7F2]">
         <AdSenseScript />
-        <header className="mx-auto flex w-full max-w-6xl items-center justify-between border-b border-[#E5E1D9] px-4 py-3.5 sm:px-8">
+        <header className="mx-auto flex w-full max-w-7xl items-center justify-between border-b border-[#E5E1D9] px-4 py-3.5 sm:px-8">
           <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#6B655D]">
             Tabletop Edition · No. 01
           </span>

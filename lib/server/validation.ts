@@ -84,6 +84,8 @@ export const startGameSchema = z.object({
   houseCount: z.number().int().min(4).max(8),
 });
 
+export const houseCountSchema = startGameSchema;
+
 export const rollActionSchema = z.object({
   actionId: z.string().uuid(),
   version: z.number().int().min(1),

@@ -14,6 +14,7 @@ import {
   moveTokenApi,
   rollDiceApi,
   setColourApi,
+  setHouseCountApi,
   setReadyApi,
   startGameApi,
 } from "@/lib/client/api";
@@ -184,6 +185,16 @@ export default function RoomPage() {
     }
   }
 
+  async function handleSelectHouseCount(houseCount: number) {
+    try {
+      setError(null);
+      const res = await setHouseCountApi(code, houseCount);
+      setSnapshot(res.snapshot);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change board size.");
+    }
+  }
+
   async function handleStartGame(houseCount: number) {
     try {
       setError(null);
@@ -265,7 +276,7 @@ export default function RoomPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] w-full max-w-6xl flex-col justify-start px-3 pb-6 pt-3 sm:px-8 lg:justify-center">
+    <main className="mx-auto flex min-h-[calc(100dvh-3.75rem)] w-full max-w-7xl flex-col justify-start px-3 pb-6 pt-3 sm:px-8 lg:justify-center">
       <EventAnimator
         events={gamePayload?.events ?? []}
         players={snapshot.players}
@@ -285,6 +296,7 @@ export default function RoomPage() {
           snapshot={snapshot}
           onSelectColour={handleSelectColour}
           onToggleReady={handleToggleReady}
+          onSelectHouseCount={handleSelectHouseCount}
           onStartGame={handleStartGame}
           onLeave={handleLeave}
           error={error}

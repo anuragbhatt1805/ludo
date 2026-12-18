@@ -674,10 +674,10 @@ export function Board({
     : "#6366f1";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
+    <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
       {/* Board on warm ivory paper */}
       <div className="flex w-full flex-col items-center lg:flex-1">
-        <div className="mb-4 flex w-full max-w-[min(94vw,70dvh)] flex-wrap items-center justify-between gap-2 border-b border-[#E5E1D9] pb-3 text-xs lg:w-[min(58vw,80dvh)] lg:max-w-[740px]">
+        <div className="mb-4 flex w-full max-w-[min(95vw,76dvh)] flex-wrap items-center justify-between gap-2 border-b border-[#E5E1D9] pb-3 text-xs lg:w-[min(66vw,84dvh)] lg:max-w-[840px]">
           <div className="flex items-center gap-2.5">
             {state.phase !== "finished" && (
               <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#171512]">
@@ -743,7 +743,7 @@ export function Board({
         </div>
         <div
           ref={boardScrollRef}
-          className="max-h-[70dvh] w-full overflow-auto sm:max-h-[78dvh] lg:max-h-[84dvh]"
+          className="max-h-[76dvh] w-full overflow-auto sm:max-h-[82dvh] lg:max-h-[86dvh]"
         >
           <svg
             viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
@@ -759,7 +759,7 @@ export function Board({
             }
             className={`${
               zoom === 1
-                ? "mx-auto aspect-square w-full max-w-[min(94vw,70dvh)] lg:w-[min(58vw,80dvh)] lg:max-w-[740px]"
+                ? "mx-auto aspect-square w-full max-w-[min(95vw,76dvh)] lg:w-[min(66vw,84dvh)] lg:max-w-[840px]"
                 : ""
             } block h-auto select-none`}
             role="img"

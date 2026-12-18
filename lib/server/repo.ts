@@ -133,6 +133,7 @@ export async function createRoom(
       .insert({
         invite_code: inviteCode,
         host_id: userId,
+        house_count: 4,
         status: "lobby",
         lobby_version: 1,
       })
@@ -281,6 +282,16 @@ export async function joinRoom(
     throw insertErr;
   }
 
+  const nextPlayerCount = players.length + 1;
+  if (nextPlayerCount > (room.house_count ?? 4)) {
+    const bumpedHouses = Math.min(8, Math.max(4, nextPlayerCount));
+    const { error: houseErr } = await admin
+      .from("rooms")
+      .update({ house_count: bumpedHouses })
+      .eq("id", room.id);
+    if (houseErr) throw houseErr;
+  }
+
   const lobbyVersion = await bumpLobbyVersion(room.id);
   const snapshot = await getRoomSnapshot(room.id, userId, "player");
   scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
@@ -370,6 +381,57 @@ export async function updatePlayerReady(
     .eq("room_id", room.id)
     .eq("user_id", userId);
   if (error) throw error;
+
+  const lobbyVersion = await bumpLobbyVersion(room.id);
+  const snapshot = await getRoomSnapshot(room.id, userId, "player");
+  scheduleRoomSync(room.id, { kind: "lobby", lobbyVersion });
+  return snapshot;
+}
+
+export async function updateRoomHouseCount(
+  room: RoomRow,
+  userId: string,
+  houseCount: number,
+  knownPlayers?: RoomPlayerRow[],
+): Promise<RoomSnapshot> {
+  if (room.status !== "lobby") {
+    throw new ApiError(409, "ALREADY_STARTED", "Cannot change board size after game start.");
+  }
+  if (room.host_id !== userId) {
+    throw new ApiError(403, "NOT_HOST", "Only the host can change board size.");
+  }
+
+  if (!Number.isInteger(houseCount) || houseCount < 4 || houseCount > 8) {
+    throw new ApiError(422, "ILLEGAL_MOVE", "Board size must be between 4 and 8 houses.");
+  }
+
+  let playerCount = knownPlayers?.length;
+  let admin: ReturnType<typeof createAdminSupabaseClient> | null = null;
+  if (playerCount === undefined) {
+    admin = createAdminSupabaseClient();
+    const { count, error: cntErr } = await admin
+      .from("room_players")
+      .select("*", { count: "exact", head: true })
+      .eq("room_id", room.id);
+    if (cntErr) throw cntErr;
+    playerCount = count ?? 1;
+  }
+
+  const minRequired = Math.max(4, playerCount);
+  if (houseCount < minRequired) {
+    throw new ApiError(
+      422,
+      "ILLEGAL_MOVE",
+      `Board size must be between ${minRequired} and 8 houses.`,
+    );
+  }
+
+  admin ??= createAdminSupabaseClient();
+  const { error: updErr } = await admin
+    .from("rooms")
+    .update({ house_count: houseCount })
+    .eq("id", room.id);
+  if (updErr) throw updErr;
 
   const lobbyVersion = await bumpLobbyVersion(room.id);
   const snapshot = await getRoomSnapshot(room.id, userId, "player");

@@ -11,6 +11,7 @@ interface LobbyBoardPreviewProps {
   players: LobbyPlayerView[];
   houseCount: number;
   youUserId: string;
+  size?: "showcase" | "lobby";
 }
 
 export function assignPreviewHouses(
@@ -32,6 +33,7 @@ export function LobbyBoardPreview({
   players,
   houseCount,
   youUserId,
+  size = "showcase",
 }: LobbyBoardPreviewProps) {
   const safeHouses = Math.max(4, Math.min(8, Math.max(houseCount, players.length)));
   const geom = useMemo(() => buildBoardGeometry(safeHouses), [safeHouses]);
@@ -69,10 +71,14 @@ export function LobbyBoardPreview({
   const tokenRadius = Math.round(geom.cellSize * 0.36);
 
   return (
-    <div className="relative flex flex-col items-center">
+    <div className="relative flex w-full flex-col items-center">
       <svg
         viewBox={`0 0 ${geom.viewBoxSize} ${geom.viewBoxSize}`}
-        className="mx-auto aspect-square w-full max-w-[min(86vw,440px)] select-none lg:max-w-[520px]"
+        className={`mx-auto aspect-square w-full select-none ${
+          size === "lobby"
+            ? "max-w-[min(94vw,76dvh)] lg:max-w-[min(100%,76dvh)]"
+            : "max-w-[min(86vw,440px)] lg:max-w-[540px]"
+        }`}
         role="img"
         aria-label={`Live preview of ${safeHouses}-house board showing seated players`}
       >

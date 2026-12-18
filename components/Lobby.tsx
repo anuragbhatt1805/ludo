@@ -11,6 +11,7 @@ interface LobbyProps {
   snapshot: RoomSnapshot;
   onSelectColour: (colour: PlayerColour) => Promise<void>;
   onToggleReady: (ready: boolean) => Promise<void>;
+  onSelectHouseCount?: (houseCount: number) => Promise<void>;
   onStartGame?: (houseCount: number) => Promise<void>;
   onLeave: () => Promise<void>;
   error: string | null;
@@ -53,17 +54,24 @@ export function Lobby({
   snapshot,
   onSelectColour,
   onToggleReady,
+  onSelectHouseCount,
   onStartGame,
   onLeave,
   error,
 }: LobbyProps) {
   const minHouses = Math.max(4, snapshot.players.length);
-  const [houseCount, setHouseCount] = useState<number>(minHouses);
+  const [optimisticHouseCount, setOptimisticHouseCount] = useState<number | null>(
+    null,
+  );
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const effectiveHouseCount = Math.max(houseCount, minHouses);
+  const serverHouses = Math.max(minHouses, snapshot.houseCount ?? minHouses);
+  const effectiveHouseCount = Math.max(
+    minHouses,
+    optimisticHouseCount ?? serverHouses,
+  );
   const self = snapshot.players.find((p) => p.userId === snapshot.you.userId);
   const hostPlayer = snapshot.players.find((p) => p.isHost);
   const takenColours = new Set(
@@ -99,11 +107,11 @@ export function Lobby({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 py-4 sm:py-6">
-      <div className="grid w-full grid-cols-1 items-start gap-10 lg:grid-cols-[1.15fr_390px] lg:gap-12">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 py-3 sm:py-5">
+      <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[1.45fr_370px] lg:gap-10">
         {/* Left: Editorial Tabletop Preview */}
-        <section className="flex flex-col items-center">
-          <div className="mb-5 flex w-full max-w-[520px] items-baseline justify-between border-b border-[#E5E1D9] pb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D]">
+        <section className="flex w-full flex-col items-center">
+          <div className="mb-4 flex w-full max-w-[min(94vw,76dvh)] items-baseline justify-between border-b border-[#E5E1D9] pb-3 text-[11px] font-medium uppercase tracking-[0.16em] text-[#6B655D] lg:max-w-[min(100%,76dvh)]">
             <span>
               Table Layout · {effectiveHouseCount}-House {HOUSE_LABELS[effectiveHouseCount]}
             </span>
@@ -120,6 +128,7 @@ export function Lobby({
             players={snapshot.players}
             houseCount={effectiveHouseCount}
             youUserId={snapshot.you.userId}
+            size="lobby"
           />
         </section>
 
@@ -273,7 +282,14 @@ export function Lobby({
                       type="button"
                       disabled={disabled}
                       aria-pressed={active}
-                      onClick={() => setHouseCount(n)}
+                      onClick={() => {
+                        setOptimisticHouseCount(n);
+                        if (onSelectHouseCount) {
+                          void runAction(() => onSelectHouseCount(n)).finally(() => {
+                            setOptimisticHouseCount(null);
+                          });
+                        }
+                      }}
                       className={`flex touch-manipulation flex-col items-center gap-1 border py-2.5 text-center transition ${
                         active
                           ? "border-[#171512] bg-[#171512] text-[#F9F7F2]"
@@ -291,7 +307,7 @@ export function Lobby({
             </div>
           ) : (
             <p className="border-b border-[#E5E1D9] pb-5 text-xs leading-relaxed text-[#6B655D]">
-              {hostPlayer?.displayName ?? "The host"} selects the final board geometry (4–8 houses) upon launch.
+              {hostPlayer?.displayName ?? "The host"} selected a {effectiveHouseCount}-house ({HOUSE_LABELS[effectiveHouseCount]}) board.
             </p>
           )}
 

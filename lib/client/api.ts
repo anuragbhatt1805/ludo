@@ -117,6 +117,14 @@ export async function setReadyApi(code: string, ready: boolean) {
   );
 }
 
+export async function setHouseCountApi(code: string, houseCount: number) {
+  const normalized = code.trim().toUpperCase();
+  return apiFetch<{ snapshot: RoomSnapshot }>(
+    `/api/rooms/${encodeURIComponent(normalized)}/houses`,
+    { method: "POST", roomCode: normalized, body: { houseCount } },
+  );
+}
+
 export async function leaveRoomApi(code: string) {
   const normalized = code.trim().toUpperCase();
   await apiFetch<{ ok: true }>(
